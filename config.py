@@ -27,6 +27,7 @@ class Config:
     DATABASE_URL = os.environ.get("DATABASE_URL")
 
     if DATABASE_URL:
+
         # Use psycopg 3 driver with SQLAlchemy
         if DATABASE_URL.startswith("postgres://"):
             DATABASE_URL = DATABASE_URL.replace(
@@ -34,6 +35,7 @@ class Config:
                 "postgresql+psycopg://",
                 1
             )
+
         elif DATABASE_URL.startswith("postgresql://"):
             DATABASE_URL = DATABASE_URL.replace(
                 "postgresql://",
@@ -43,7 +45,16 @@ class Config:
 
         SQLALCHEMY_DATABASE_URI = DATABASE_URL
 
+    elif IS_VERCEL:
+
+        # Neon PostgreSQL URL must be configured in Vercel.
+        raise RuntimeError(
+            "DATABASE_URL environment variable is missing. "
+            "Configure your Neon PostgreSQL connection in Vercel."
+        )
+
     else:
+
         # Local development database
         SQLALCHEMY_DATABASE_URI = (
             "sqlite:///" + os.path.join(
@@ -64,10 +75,13 @@ class Config:
     # =====================================
 
     if IS_VERCEL:
-        # Temporary storage only.
-        # Production files need external object storage.
+
+        # Vercel temporary writable directory.
+        # Files stored here are NOT permanent.
         UPLOAD_BASE_DIR = "/tmp/interviewflow_uploads"
+
     else:
+
         UPLOAD_BASE_DIR = os.path.join(
             BASE_DIR,
             "static",
@@ -143,17 +157,33 @@ class Config:
 # CREATE REQUIRED DIRECTORIES
 # =====================================
 
-os.makedirs(
-    os.path.join(BASE_DIR, "instance"),
-    exist_ok=True
-)
+if IS_VERCEL:
 
-os.makedirs(
-    Config.UPLOAD_FOLDER,
-    exist_ok=True
-)
+    # Only create directories in Vercel's writable /tmp.
+    os.makedirs(
+        Config.UPLOAD_FOLDER,
+        exist_ok=True
+    )
 
-os.makedirs(
-    Config.OFFER_UPLOAD_FOLDER,
-    exist_ok=True
-)
+    os.makedirs(
+        Config.OFFER_UPLOAD_FOLDER,
+        exist_ok=True
+    )
+
+else:
+
+    # Local development directories only.
+    os.makedirs(
+        os.path.join(BASE_DIR, "instance"),
+        exist_ok=True
+    )
+
+    os.makedirs(
+        Config.UPLOAD_FOLDER,
+        exist_ok=True
+    )
+
+    os.makedirs(
+        Config.OFFER_UPLOAD_FOLDER,
+        exist_ok=True
+    )
