@@ -1,0 +1,321 @@
+
+{% extends "base.html" %}
+
+{% block title %}Manage Offers | InterviewFlow{% endblock %}
+
+{% block content %}
+
+<div class="container py-5">
+
+    <!-- PAGE HEADER -->
+
+    <div class="dashboard-heading mb-4">
+
+        <div>
+            <span class="section-label">RECRUITMENT MANAGEMENT</span>
+
+            <h2 class="fw-bold mt-2">
+                Manage Job Offers
+            </h2>
+
+            <p class="text-muted">
+                Track released offers and candidate responses.
+            </p>
+        </div>
+
+        <a
+            href="{{ url_for('recruiter.dashboard') }}"
+            class="btn btn-outline-secondary"
+        >
+            Back to Dashboard
+        </a>
+
+    </div>
+
+    <!-- OFFER STATISTICS -->
+
+    {% set pending_count = offers|selectattr('status', 'equalto', 'Pending')|list|length %}
+    {% set accepted_count = offers|selectattr('status', 'equalto', 'Accepted')|list|length %}
+    {% set rejected_count = offers|selectattr('status', 'equalto', 'Rejected')|list|length %}
+    {% set expired_count = offers|selectattr('status', 'equalto', 'Expired')|list|length %}
+    {% set cancelled_count = offers|selectattr('status', 'equalto', 'Cancelled')|list|length %}
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-4 col-lg-2">
+
+            <div class="stat-card">
+                <p>Total Offers</p>
+                <h3>{{ offers|length }}</h3>
+            </div>
+
+        </div>
+
+        <div class="col-md-4 col-lg-2">
+
+            <div class="stat-card">
+                <p>Pending</p>
+                <h3>{{ pending_count }}</h3>
+            </div>
+
+        </div>
+
+        <div class="col-md-4 col-lg-2">
+
+            <div class="stat-card">
+                <p>Accepted</p>
+                <h3>{{ accepted_count }}</h3>
+            </div>
+
+        </div>
+
+        <div class="col-md-4 col-lg-2">
+
+            <div class="stat-card">
+                <p>Rejected</p>
+                <h3>{{ rejected_count }}</h3>
+            </div>
+
+        </div>
+
+        <div class="col-md-4 col-lg-2">
+
+            <div class="stat-card">
+                <p>Expired</p>
+                <h3>{{ expired_count }}</h3>
+            </div>
+
+        </div>
+
+        <div class="col-md-4 col-lg-2">
+
+            <div class="stat-card">
+                <p>Cancelled</p>
+                <h3>{{ cancelled_count }}</h3>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- OFFER SUMMARY -->
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-6">
+
+            <div class="data-card h-100">
+
+                <small class="text-muted">
+                    Successful Hires
+                </small>
+
+                <h3 class="fw-bold text-success mt-2">
+                    {{ accepted_count }}
+                </h3>
+
+                <p class="text-muted mb-0">
+                    Candidates who accepted their offers.
+                </p>
+
+            </div>
+
+        </div>
+
+        <div class="col-md-6">
+
+            <div class="data-card h-100">
+
+                <small class="text-muted">
+                    Awaiting Responses
+                </small>
+
+                <h3 class="fw-bold text-warning mt-2">
+                    {{ pending_count }}
+                </h3>
+
+                <p class="text-muted mb-0">
+                    Offers waiting for candidate decisions.
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- OFFERS TABLE -->
+
+    <div class="data-card">
+
+        <div class="data-card-heading">
+
+            <h5>All Job Offers</h5>
+
+            <span class="text-muted small">
+                {{ offers|length }} Offers
+            </span>
+
+        </div>
+
+        <div class="table-responsive">
+
+            <table class="table align-middle">
+
+                <thead>
+
+                    <tr>
+                        <th>Offer ID</th>
+                        <th>Candidate</th>
+                        <th>Designation</th>
+                        <th>Annual CTC</th>
+                        <th>Joining Date</th>
+                        <th>Expiry Date</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for offer in offers %}
+
+                        <tr>
+
+                            <!-- OFFER ID -->
+
+                            <td>
+                                <span class="fw-semibold">
+                                    #{{ offer.id }}
+                                </span>
+                            </td>
+
+                            <!-- CANDIDATE -->
+
+                            <td>
+
+                                <div class="fw-semibold">
+                                    {{ offer.application.candidate.name }}
+                                </div>
+
+                                <small class="text-muted">
+                                    {{ offer.application.candidate.email }}
+                                </small>
+
+                            </td>
+
+                            <!-- DESIGNATION -->
+
+                            <td>
+                                {{ offer.designation }}
+                            </td>
+
+                            <!-- SALARY -->
+
+                            <td class="fw-semibold">
+                                ₹{{ "{:,.2f}".format(offer.offered_salary|float) }}
+                            </td>
+
+                            <!-- JOINING DATE -->
+
+                            <td>
+                                {{ offer.joining_date.strftime('%d %b %Y') if offer.joining_date else '-' }}
+                            </td>
+
+                            <!-- EXPIRY DATE -->
+
+                            <td>
+                                {{ offer.expiry_date.strftime('%d %b %Y') if offer.expiry_date else '-' }}
+                            </td>
+
+                            <!-- OFFER STATUS -->
+
+                            <td>
+
+                                {% if offer.status == 'Accepted' %}
+
+                                    <span class="badge bg-success">
+                                        Accepted
+                                    </span>
+
+                                {% elif offer.status == 'Rejected' %}
+
+                                    <span class="badge bg-danger">
+                                        Rejected
+                                    </span>
+
+                                {% elif offer.status == 'Expired' %}
+
+                                    <span class="badge bg-secondary">
+                                        Expired
+                                    </span>
+
+                                {% elif offer.status == 'Cancelled' %}
+
+                                    <span class="badge bg-dark">
+                                        Cancelled
+                                    </span>
+
+                                {% elif offer.status == 'Pending' %}
+
+                                    <span class="badge bg-warning text-dark">
+                                        Pending
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="badge bg-secondary">
+                                        {{ offer.status }}
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+                            <!-- ACTION -->
+
+                            <td>
+
+                                <a
+                                    href="{{ url_for('recruiter.offer_details', offer_id=offer.id) }}"
+                                    class="btn btn-sm btn-outline-primary"
+                                >
+                                    View Details
+                                </a>
+
+                            </td>
+
+                        </tr>
+
+                    {% else %}
+
+                        <tr>
+
+                            <td colspan="8" class="text-center py-5">
+
+                                <h5 class="fw-semibold">
+                                    No Job Offers Found
+                                </h5>
+
+                                <p class="text-muted mb-0">
+                                    Offers created for selected candidates will appear here.
+                                </p>
+
+                            </td>
+
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,920 @@
+
+{% extends "base.html" %}
+
+{% block title %}Candidate Dashboard | InterviewFlow{% endblock %}
+
+{% block content %}
+
+<div class="dashboard-layout">
+
+    <!-- SIDEBAR -->
+
+    <aside class="dashboard-sidebar">
+
+        <h4>InterviewFlow</h4>
+
+        <p class="sidebar-caption">CANDIDATE PANEL</p>
+
+        <a class="sidebar-link active" href="{{ url_for('candidate.dashboard') }}">
+            Dashboard
+        </a>
+
+        <a class="sidebar-link" href="{{ url_for('candidate.jobs') }}">
+            Browse Jobs
+        </a>
+
+        <a class="sidebar-link" href="{{ url_for('candidate.applications') }}">
+            My Applications
+        </a>
+
+        <a class="sidebar-link" href="{{ url_for('candidate.interviews') }}">
+            My Interviews
+        </a>
+
+        <a class="sidebar-link" href="{{ url_for('candidate.profile') }}">
+            My Profile
+        </a>
+
+        <a class="sidebar-link" href="{{ url_for('notifications.list_notifications') }}">
+            Notifications
+            {% if unread_count > 0 %}
+                <span class="badge bg-danger ms-1">{{ unread_count }}</span>
+            {% endif %}
+        </a>
+
+    </aside>
+
+    <!-- MAIN DASHBOARD -->
+
+    <section class="dashboard-main">
+
+        <!-- HEADING -->
+
+        <div class="dashboard-heading">
+
+            <div>
+
+                <span class="section-label">CANDIDATE WORKSPACE</span>
+
+                <h2>Welcome, {{ current_user.name }}</h2>
+
+                <p>
+                    Explore opportunities and track your recruitment journey.
+                </p>
+
+            </div>
+
+            <a href="{{ url_for('candidate.jobs') }}" class="btn btn-primary">
+                Explore Jobs
+            </a>
+
+        </div>
+
+        <!-- STATISTICS -->
+
+        <div class="row g-3 mb-4">
+
+            <div class="col-md-3">
+
+                <div class="stat-card">
+
+                    <p>Total Applications</p>
+
+                    <h3>{{ total_applications }}</h3>
+
+                    <small class="text-muted">
+                        Jobs you have applied for
+                    </small>
+
+                </div>
+
+            </div>
+
+            <div class="col-md-3">
+
+                <div class="stat-card">
+
+                    <p>Shortlisted</p>
+
+                    <h3>{{ shortlisted }}</h3>
+
+                    <small class="text-muted">
+                        Applications shortlisted
+                    </small>
+
+                </div>
+
+            </div>
+
+            <div class="col-md-3">
+
+                <div class="stat-card">
+
+                    <p>Selected</p>
+
+                    <h3>{{ selected }}</h3>
+
+                    <small class="text-muted">
+                        Selected and offer released
+                    </small>
+
+                </div>
+
+            </div>
+
+            <div class="col-md-3">
+
+                <div class="stat-card">
+
+                    <p>Rejected</p>
+
+                    <h3>{{ rejected }}</h3>
+
+                    <small class="text-muted">
+                        Applications not selected
+                    </small>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- PENDING JOB OFFERS -->
+
+        {% set pending_offers = applications
+            |selectattr('job_offer')
+            |selectattr('job_offer.status', 'equalto', 'Pending')
+            |list %}
+
+        {% if pending_offers %}
+
+            <div class="data-card mb-4">
+
+                <div class="data-card-heading">
+
+                    <h5>
+                        <span class="text-primary">Your Job Offers</span>
+                    </h5>
+
+                    <span class="badge bg-warning text-dark">
+                        {{ pending_offers|length }} Pending
+                    </span>
+
+                </div>
+
+                <div class="alert alert-info">
+
+                    You have received a job offer. Review the employment details and submit your response before the expiry date.
+
+                </div>
+
+                {% for application in pending_offers %}
+
+                    {% set offer = application.job_offer %}
+
+                    <div class="border rounded p-3 mb-3">
+
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+
+                            <div>
+
+                                <h6 class="fw-bold mb-1">
+                                    {{ offer.designation }}
+                                </h6>
+
+                                <p class="text-muted mb-0">
+                                    {{ application.job.company }}
+                                    - {{ application.job.title }}
+                                </p>
+
+                            </div>
+
+                            <span class="badge bg-warning text-dark">
+                                Pending Response
+                            </span>
+
+                        </div>
+
+                        <div class="row g-3 mt-2">
+
+                            <div class="col-md-4">
+
+                                <small class="text-muted">
+                                    Annual CTC
+                                </small>
+
+                                <h6 class="mt-1">
+                                    ₹{{ "{:,.2f}".format(offer.offered_salary|float) }}
+                                </h6>
+
+                            </div>
+
+                            <div class="col-md-4">
+
+                                <small class="text-muted">
+                                    Joining Date
+                                </small>
+
+                                <h6 class="mt-1">
+                                    {{ offer.joining_date.strftime('%d %b %Y') if offer.joining_date else '-' }}
+                                </h6>
+
+                            </div>
+
+                            <div class="col-md-4">
+
+                                <small class="text-muted">
+                                    Offer Expiry Date
+                                </small>
+
+                                <h6 class="mt-1">
+                                    {{ offer.expiry_date.strftime('%d %b %Y') if offer.expiry_date else '-' }}
+                                </h6>
+
+                            </div>
+
+                        </div>
+
+                        {% if offer.offer_letter %}
+
+                            <a
+                                href="{{ url_for('candidate.download_offer', offer_id=offer.id) }}"
+                                class="btn btn-outline-primary btn-sm mt-3"
+                            >
+                                Download Offer Letter
+                            </a>
+
+                        {% endif %}
+
+                        <div class="d-flex flex-wrap gap-2 mt-3">
+
+                            <form
+                                method="POST"
+                                action="{{ url_for('candidate.respond_to_offer', offer_id=offer.id) }}"
+                                onsubmit="return confirm('Are you sure you want to accept this job offer?');"
+                            >
+
+                                <input
+                                    type="hidden"
+                                    name="decision"
+                                    value="Accepted"
+                                >
+
+                                <button
+                                    type="submit"
+                                    class="btn btn-success btn-sm"
+                                >
+                                    Accept Offer
+                                </button>
+
+                            </form>
+
+                            <form
+                                method="POST"
+                                action="{{ url_for('candidate.respond_to_offer', offer_id=offer.id) }}"
+                                onsubmit="return confirm('Are you sure you want to reject this job offer?');"
+                            >
+
+                                <input
+                                    type="hidden"
+                                    name="decision"
+                                    value="Rejected"
+                                >
+
+                                <button
+                                    type="submit"
+                                    class="btn btn-outline-danger btn-sm"
+                                >
+                                    Reject Offer
+                                </button>
+
+                            </form>
+
+                        </div>
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        {% endif %}
+
+        <!-- HIRING PROGRESS -->
+
+        <div class="data-card mb-4">
+
+            <div class="data-card-heading">
+                <h5>My Hiring Progress</h5>
+            </div>
+
+            <div class="table-responsive">
+
+                <table class="table align-middle mb-0">
+
+                    <thead>
+
+                        <tr>
+                            <th>Job Position</th>
+                            <th>Interview Progress</th>
+                            <th>Application Status</th>
+                            <th>Offer Status</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        {% for application in applications %}
+
+                            {% set total_rounds = application.job.interview_rounds|length %}
+
+                            {% if total_rounds > 0 %}
+
+                                {% set passed_rounds = namespace(count=0) %}
+
+                                {% for configured_round in application.job.interview_rounds %}
+
+                                    {% for interview in application.interviews %}
+
+                                        {% if interview.round_number == configured_round.round_number
+                                            and interview.status == 'Completed'
+                                            and interview.feedback
+                                            and interview.feedback.decision == 'Passed' %}
+
+                                            {% set passed_rounds.count = passed_rounds.count + 1 %}
+
+                                        {% endif %}
+
+                                    {% endfor %}
+
+                                {% endfor %}
+
+                            {% else %}
+
+                                {% set passed_rounds = namespace(count=0) %}
+
+                                {% for interview in application.interviews %}
+
+                                    {% if interview.status == 'Completed'
+                                        and interview.feedback
+                                        and interview.feedback.decision == 'Passed' %}
+
+                                        {% set passed_rounds.count = passed_rounds.count + 1 %}
+
+                                    {% endif %}
+
+                                {% endfor %}
+
+                            {% endif %}
+
+                            <tr>
+
+                                <td>
+
+                                    <strong>
+                                        {{ application.job.title }}
+                                    </strong>
+
+                                    <br>
+
+                                    <small class="text-muted">
+                                        {{ application.job.company }}
+                                    </small>
+
+                                </td>
+
+                                <td>
+
+                                    {% if total_rounds > 0 %}
+
+                                        <strong>
+                                            {{ passed_rounds.count }} / {{ total_rounds }} rounds passed
+                                        </strong>
+
+                                        <div class="progress mt-2" style="height: 7px;">
+
+                                            <div
+                                                class="progress-bar"
+                                                role="progressbar"
+                                                style="width: {{ (passed_rounds.count / total_rounds * 100)|round|int }}%;"
+                                                aria-valuenow="{{ passed_rounds.count }}"
+                                                aria-valuemin="0"
+                                                aria-valuemax="{{ total_rounds }}"
+                                            ></div>
+
+                                        </div>
+
+                                    {% else %}
+
+                                        <span class="text-muted">
+                                            {{ application.interviews|length }} interview(s)
+                                        </span>
+
+                                    {% endif %}
+
+                                </td>
+
+                                <td>
+
+                                    {% if application.status == 'Hired' %}
+
+                                        <span class="badge bg-success">
+                                            Hired
+                                        </span>
+
+                                    {% elif application.status == 'Offer Released' %}
+
+                                        <span class="badge bg-primary">
+                                            Offer Released
+                                        </span>
+
+                                    {% elif application.status == 'Selected' %}
+
+                                        <span class="badge bg-success">
+                                            Selected
+                                        </span>
+
+                                    {% elif application.status == 'Rejected' %}
+
+                                        <span class="badge bg-danger">
+                                            Rejected
+                                        </span>
+
+                                    {% elif application.status == 'Not Shortlisted' %}
+
+                                        <span class="badge bg-danger">
+                                            Not Shortlisted
+                                        </span>
+
+                                    {% elif application.status == 'On Hold' %}
+
+                                        <span class="badge bg-warning text-dark">
+                                            On Hold
+                                        </span>
+
+                                    {% elif application.status == 'Shortlisted' %}
+
+                                        <span class="badge bg-info text-dark">
+                                            Shortlisted
+                                        </span>
+
+                                    {% else %}
+
+                                        <span class="badge bg-secondary">
+                                            {{ application.status }}
+                                        </span>
+
+                                    {% endif %}
+
+                                </td>
+
+                                <td>
+
+                                    {% if application.job_offer %}
+
+                                        {% if application.job_offer.status == 'Accepted' %}
+
+                                            <span class="badge bg-success">
+                                                Accepted
+                                            </span>
+
+                                        {% elif application.job_offer.status == 'Rejected' %}
+
+                                            <span class="badge bg-danger">
+                                                Rejected
+                                            </span>
+
+                                        {% elif application.job_offer.status == 'Expired' %}
+
+                                            <span class="badge bg-secondary">
+                                                Expired
+                                            </span>
+
+                                        {% elif application.job_offer.status == 'Pending' %}
+
+                                            <span class="badge bg-warning text-dark">
+                                                Pending
+                                            </span>
+
+                                        {% elif application.job_offer.status == 'Cancelled' %}
+
+                                            <span class="badge bg-dark">
+                                                Cancelled
+                                            </span>
+
+                                        {% else %}
+
+                                            <span class="badge bg-secondary">
+                                                {{ application.job_offer.status }}
+                                            </span>
+
+                                        {% endif %}
+
+                                    {% else %}
+
+                                        <span class="text-muted">
+                                            Not Released
+                                        </span>
+
+                                    {% endif %}
+
+                                </td>
+
+                            </tr>
+
+                        {% else %}
+
+                            <tr>
+
+                                <td colspan="4" class="text-center py-4">
+                                    No hiring progress available yet.
+                                </td>
+
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+        <!-- RECENT APPLICATIONS -->
+
+        <div class="data-card mb-4">
+
+            <div class="data-card-heading">
+
+                <h5>Recent Applications</h5>
+
+                <a href="{{ url_for('candidate.applications') }}">
+                    View All
+                </a>
+
+            </div>
+
+            <div class="table-responsive">
+
+                <table class="table align-middle mb-0">
+
+                    <thead>
+
+                        <tr>
+                            <th>Application ID</th>
+                            <th>Job Position</th>
+                            <th>Company</th>
+                            <th>Applied Date</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        {% for application in applications %}
+
+                            <tr>
+
+                                <td>
+                                    <strong>#{{ application.id }}</strong>
+                                </td>
+
+                                <td>
+                                    {{ application.job.title }}
+                                </td>
+
+                                <td>
+                                    {{ application.job.company }}
+                                </td>
+
+                                <td>
+                                    {{ application.applied_at.strftime('%d %b %Y') if application.applied_at else '-' }}
+                                </td>
+
+                                <td>
+
+                                    {% if application.status == 'Hired' %}
+
+                                        <span class="badge bg-success">Hired</span>
+
+                                    {% elif application.status == 'Offer Released' %}
+
+                                        <span class="badge bg-primary">Offer Released</span>
+
+                                    {% elif application.status == 'Selected' %}
+
+                                        <span class="badge bg-success">Selected</span>
+
+                                    {% elif application.status in ['Rejected', 'Not Shortlisted'] %}
+
+                                        <span class="badge bg-danger">
+                                            {{ application.status }}
+                                        </span>
+
+                                    {% elif application.status == 'Shortlisted' %}
+
+                                        <span class="badge bg-info text-dark">Shortlisted</span>
+
+                                    {% elif application.status == 'Under Review' %}
+
+                                        <span class="badge bg-warning text-dark">Under Review</span>
+
+                                    {% elif application.status == 'Interview Scheduled' %}
+
+                                        <span class="badge bg-primary">Interview Scheduled</span>
+
+                                    {% elif application.status == 'Interview In Progress' %}
+
+                                        <span class="badge bg-primary">Interview In Progress</span>
+
+                                    {% elif application.status == 'On Hold' %}
+
+                                        <span class="badge bg-warning text-dark">On Hold</span>
+
+                                    {% else %}
+
+                                        <span class="badge bg-secondary">
+                                            {{ application.status }}
+                                        </span>
+
+                                    {% endif %}
+
+                                </td>
+
+                                <td>
+
+                                    <a
+                                        href="{{ url_for('candidate.job_details', job_id=application.job_id) }}"
+                                        class="btn btn-sm btn-outline-primary"
+                                    >
+                                        View Job
+                                    </a>
+
+                                </td>
+
+                            </tr>
+
+                        {% else %}
+
+                            <tr>
+
+                                <td colspan="6" class="text-center py-4">
+
+                                    <h6>No Applications Yet</h6>
+
+                                    <p class="text-muted mb-3">
+                                        Start exploring jobs and apply for opportunities.
+                                    </p>
+
+                                    <a
+                                        href="{{ url_for('candidate.jobs') }}"
+                                        class="btn btn-sm btn-primary"
+                                    >
+                                        Browse Jobs
+                                    </a>
+
+                                </td>
+
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+        <!-- UPCOMING INTERVIEWS -->
+
+        <div class="data-card mb-4">
+
+            <div class="data-card-heading">
+
+                <h5>Upcoming Interviews</h5>
+
+                <a href="{{ url_for('candidate.interviews') }}">
+                    View All
+                </a>
+
+            </div>
+
+            <div class="table-responsive">
+
+                <table class="table align-middle mb-0">
+
+                    <thead>
+
+                        <tr>
+                            <th>Job Position</th>
+                            <th>Interview Round</th>
+                            <th>Interview Date</th>
+                            <th>Mode</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        {% for interview in upcoming_interviews %}
+
+                            <tr>
+
+                                <td>
+
+                                    <strong>
+                                        {{ interview.application.job.title }}
+                                    </strong>
+
+                                    <br>
+
+                                    <small class="text-muted">
+                                        {{ interview.application.job.company }}
+                                    </small>
+
+                                </td>
+
+                                <td>
+
+                                    <strong>
+                                        {{ interview.round_label or ('Round ' ~ interview.round_number) }}
+                                    </strong>
+
+                                    <br>
+
+                                    <small class="text-muted">
+                                        {{ interview.round_name }}
+                                    </small>
+
+                                </td>
+
+                                <td>
+                                    {{ interview.interview_date.strftime('%d %b %Y, %I:%M %p') if interview.interview_date else '-' }}
+                                </td>
+
+                                <td>
+                                    {{ interview.interview_mode or '-' }}
+                                </td>
+
+                                <td>
+
+                                    {% if interview.status == 'Scheduled' %}
+
+                                        <span class="badge bg-primary">
+                                            Scheduled
+                                        </span>
+
+                                    {% elif interview.status == 'Completed' %}
+
+                                        <span class="badge bg-success">
+                                            Completed
+                                        </span>
+
+                                    {% elif interview.status == 'Cancelled' %}
+
+                                        <span class="badge bg-danger">
+                                            Cancelled
+                                        </span>
+
+                                    {% else %}
+
+                                        <span class="badge bg-secondary">
+                                            {{ interview.status }}
+                                        </span>
+
+                                    {% endif %}
+
+                                </td>
+
+                                <td>
+
+                                    <a
+                                        href="{{ url_for('candidate.interviews') }}"
+                                        class="btn btn-sm btn-outline-primary"
+                                    >
+                                        View Details
+                                    </a>
+
+                                </td>
+
+                            </tr>
+
+                        {% else %}
+
+                            <tr>
+
+                                <td colspan="6" class="text-center py-4">
+
+                                    <p class="text-muted mb-0">
+                                        No upcoming interviews scheduled.
+                                        Your recruiter will notify you when an interview is scheduled.
+                                    </p>
+
+                                </td>
+
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+        <!-- LATEST JOB OPPORTUNITIES -->
+
+        <div class="data-card">
+
+            <div class="data-card-heading">
+
+                <h5>Latest Job Opportunities</h5>
+
+                <a href="{{ url_for('candidate.jobs') }}">
+                    Browse All
+                </a>
+
+            </div>
+
+            <div class="row g-3 p-3">
+
+                {% for job in recent_jobs %}
+
+                    <div class="col-md-6">
+
+                        <div class="job-card h-100">
+
+                            <span class="section-label">
+                                {{ job.job_type or 'JOB OPENING' }}
+                            </span>
+
+                            <h6 class="fw-bold mt-2">
+                                {{ job.title }}
+                            </h6>
+
+                            <p class="text-muted mb-2">
+                                {{ job.company }}
+                            </p>
+
+                            <div class="job-meta">
+
+                                <span>
+                                    {{ job.location or 'Location not specified' }}
+                                </span>
+
+                                <span>
+                                    {{ job.salary or 'Salary not disclosed' }}
+                                </span>
+
+                            </div>
+
+                            <a
+                                href="{{ url_for('candidate.job_details', job_id=job.id) }}"
+                                class="btn btn-sm btn-outline-primary mt-3"
+                            >
+                                View Job
+                            </a>
+
+                        </div>
+
+                    </div>
+
+                {% else %}
+
+                    <div class="col-12">
+
+                        <div class="empty-state">
+
+                            <h5>No Job Opportunities Available</h5>
+
+                            <p class="text-muted">
+                                New job opportunities will appear here.
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        </div>
+
+    </section>
+
+</div>
+
+{% endblock %}

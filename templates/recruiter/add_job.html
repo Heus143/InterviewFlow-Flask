@@ -1,0 +1,360 @@
+
+{% extends "base.html" %}
+
+{% block title %}Post a Job | InterviewFlow{% endblock %}
+
+{% block content %}
+
+<div class="container py-5">
+
+    <div class="form-page">
+
+        <span class="section-label">RECRUITER PANEL</span>
+
+        <h2 class="fw-bold mt-2">Create Job Posting</h2>
+
+        <p class="text-muted">
+            Enter the details of the new opportunity you want to publish.
+        </p>
+
+        <form method="POST" class="form-card mt-4">
+
+            <!-- JOB INFORMATION -->
+            <h5 class="fw-bold mb-4">Job Information</h5>
+
+            <div class="row g-3">
+
+                <div class="col-md-6">
+                    <label for="title" class="form-label">
+                        Job Title *
+                    </label>
+
+                    <input
+                        type="text"
+                        id="title"
+                        name="title"
+                        class="form-control"
+                        placeholder="e.g. Python Developer"
+                        maxlength="150"
+                        required
+                    >
+                </div>
+
+                <div class="col-md-6">
+                    <label for="company" class="form-label">
+                        Company Name *
+                    </label>
+
+                    <input
+                        type="text"
+                        id="company"
+                        name="company"
+                        class="form-control"
+                        placeholder="Enter company name"
+                        maxlength="150"
+                        required
+                    >
+                </div>
+
+                <div class="col-md-6">
+                    <label for="location" class="form-label">
+                        Job Location
+                    </label>
+
+                    <input
+                        type="text"
+                        id="location"
+                        name="location"
+                        class="form-control"
+                        placeholder="e.g. Hyderabad, Bengaluru"
+                        maxlength="150"
+                    >
+                </div>
+
+                <div class="col-md-6">
+                    <label for="job_type" class="form-label">
+                        Job Type
+                    </label>
+
+                    <select
+                        id="job_type"
+                        name="job_type"
+                        class="form-select"
+                    >
+                        <option value="">Select job type</option>
+                        <option value="Full Time">Full Time</option>
+                        <option value="Part Time">Part Time</option>
+                        <option value="Internship">Internship</option>
+                        <option value="Contract">Contract</option>
+                        <option value="Remote">Remote</option>
+                    </select>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="salary" class="form-label">
+                        Salary / Package
+                    </label>
+
+                    <input
+                        type="text"
+                        id="salary"
+                        name="salary"
+                        class="form-control"
+                        placeholder="e.g. 3-5 LPA"
+                        maxlength="100"
+                    >
+                </div>
+
+                <div class="col-md-6">
+                    <label for="vacancies" class="form-label">
+                        Number of Vacancies *
+                    </label>
+
+                    <input
+                        type="number"
+                        id="vacancies"
+                        name="vacancies"
+                        class="form-control"
+                        placeholder="e.g. 5"
+                        min="1"
+                        max="10000"
+                        value="1"
+                        required
+                    >
+
+                    <small class="text-muted">
+                        Enter how many candidates you want to hire.
+                    </small>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="deadline" class="form-label">
+                        Application Deadline
+                    </label>
+
+                    <input
+                        type="date"
+                        id="deadline"
+                        name="deadline"
+                        class="form-control"
+                        min="{{ today }}"
+                    >
+                </div>
+
+                <div class="col-12">
+                    <label for="skills" class="form-label">
+                        Required Skills
+                    </label>
+
+                    <input
+                        type="text"
+                        id="skills"
+                        name="skills"
+                        class="form-control"
+                        placeholder="Python, Flask, MySQL, HTML, CSS..."
+                    >
+
+                    <small class="text-muted">
+                        Separate skills using commas.
+                    </small>
+                </div>
+
+                <div class="col-12">
+                    <label for="description" class="form-label">
+                        Job Description *
+                    </label>
+
+                    <textarea
+                        id="description"
+                        name="description"
+                        class="form-control"
+                        rows="7"
+                        placeholder="Enter job responsibilities, qualifications and requirements..."
+                        required
+                    ></textarea>
+                </div>
+
+            </div>
+
+            <hr class="my-4">
+
+            <!-- INTERVIEW PROCESS CONFIGURATION -->
+
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+
+                <div>
+                    <h5 class="fw-bold mb-1">
+                        Interview Process Configuration
+                    </h5>
+
+                    <p class="text-muted small mb-0">
+                        Configure the interview rounds candidates must complete for this job.
+                    </p>
+                </div>
+
+                <span class="badge bg-primary">
+                    JD Based Rounds
+                </span>
+
+            </div>
+
+            <div class="mb-3">
+
+                <label for="round_count" class="form-label">
+                    Number of Interview Rounds
+                </label>
+
+                <select
+                    id="round_count"
+                    name="round_count"
+                    class="form-select"
+                >
+                    <option value="0">No rounds configured</option>
+                    <option value="1">1 Round</option>
+                    <option value="2">2 Rounds</option>
+                    <option value="3" selected>3 Rounds</option>
+                    <option value="4">4 Rounds</option>
+                    <option value="5">5 Rounds</option>
+                    <option value="6">6 Rounds</option>
+                    <option value="7">7 Rounds</option>
+                    <option value="8">8 Rounds</option>
+                    <option value="9">9 Rounds</option>
+                    <option value="10">10 Rounds</option>
+                </select>
+
+                <small class="text-muted">
+                    You can configure up to 10 rounds for this job.
+                </small>
+
+            </div>
+
+            <div id="roundFields" class="d-flex flex-column gap-3">
+
+                <!-- JavaScript creates round fields here -->
+
+            </div>
+
+            <div class="alert alert-info mt-3 mb-0">
+                <strong>Note:</strong>
+                Candidates must pass each configured round to proceed
+                to the next round. Final selection will be available
+                after all configured rounds are passed.
+            </div>
+
+            <!-- BUTTONS -->
+
+            <div class="d-flex gap-2 flex-wrap mt-4">
+
+                <button
+                    type="submit"
+                    class="btn btn-primary px-4"
+                >
+                    <i class="bi bi-briefcase me-1"></i>
+                    Publish Job
+                </button>
+
+                <a
+                    href="{{ url_for('recruiter.jobs') }}"
+                    class="btn btn-light px-4"
+                >
+                    Cancel
+                </a>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+
+<!-- INTERVIEW ROUND CONFIGURATION SCRIPT -->
+
+<script>
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const roundCount = document.getElementById("round_count");
+    const roundFields = document.getElementById("roundFields");
+
+    const defaultRoundNames = {
+        1: "Aptitude Round",
+        2: "Technical Round",
+        3: "Managerial Round",
+        4: "HR Round",
+        5: "Final Technical Round",
+        6: "Coding Round",
+        7: "Communication Round",
+        8: "Practical Round",
+        9: "Director Round",
+        10: "Final HR Round"
+    };
+
+    function generateRoundFields() {
+
+        const count = parseInt(roundCount.value, 10);
+
+        roundFields.innerHTML = "";
+
+        for (let i = 1; i <= count; i++) {
+
+            const card = document.createElement("div");
+
+            card.className = "border rounded-3 p-3";
+
+            const heading = document.createElement("h6");
+
+            heading.className = "fw-bold mb-3";
+
+            heading.textContent = "Round " + i;
+
+            const nameLabel = document.createElement("label");
+
+            nameLabel.className = "form-label";
+
+            nameLabel.textContent = "Round Name *";
+
+            const nameInput = document.createElement("input");
+
+            nameInput.type = "text";
+            nameInput.name = "round_name_" + i;
+            nameInput.className = "form-control mb-3";
+            nameInput.placeholder = "Enter round name";
+            nameInput.maxLength = 100;
+            nameInput.value = defaultRoundNames[i];
+            nameInput.required = true;
+
+            const descriptionLabel = document.createElement("label");
+
+            descriptionLabel.className = "form-label";
+
+            descriptionLabel.textContent = "Round Description";
+
+            const descriptionInput = document.createElement("textarea");
+
+            descriptionInput.name = "round_description_" + i;
+            descriptionInput.className = "form-control";
+            descriptionInput.rows = 2;
+            descriptionInput.placeholder =
+                "Describe the interview round (optional)";
+
+            card.appendChild(heading);
+            card.appendChild(nameLabel);
+            card.appendChild(nameInput);
+            card.appendChild(descriptionLabel);
+            card.appendChild(descriptionInput);
+
+            roundFields.appendChild(card);
+        }
+    }
+
+    roundCount.addEventListener("change", generateRoundFields);
+
+    generateRoundFields();
+
+});
+
+</script>
+
+{% endblock %}

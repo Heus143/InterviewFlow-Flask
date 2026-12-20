@@ -1,0 +1,439 @@
+
+{% extends "base.html" %}
+
+{% block title %}Offer Details | InterviewFlow{% endblock %}
+
+{% block content %}
+
+<div class="container py-5">
+
+    <!-- PAGE HEADER -->
+
+    <div class="dashboard-heading mb-4">
+
+        <div>
+            <span class="section-label">OFFER MANAGEMENT</span>
+
+            <h2 class="fw-bold mt-2">
+                Offer Details
+            </h2>
+
+            <p class="text-muted">
+                View candidate employment offer information and response status.
+            </p>
+        </div>
+
+        <a
+            href="{{ url_for('recruiter.offers') }}"
+            class="btn btn-outline-secondary"
+        >
+            Back to Offers
+        </a>
+
+    </div>
+
+    <div class="data-card">
+
+        <!-- OFFER STATUS -->
+
+        <div class="data-card-heading">
+
+            <h5>Offer Information</h5>
+
+            {% if offer.status == 'Accepted' %}
+
+                <span class="badge bg-success">
+                    Accepted
+                </span>
+
+            {% elif offer.status == 'Rejected' %}
+
+                <span class="badge bg-danger">
+                    Rejected
+                </span>
+
+            {% elif offer.status == 'Expired' %}
+
+                <span class="badge bg-secondary">
+                    Expired
+                </span>
+
+            {% elif offer.status == 'Cancelled' %}
+
+                <span class="badge bg-dark">
+                    Cancelled
+                </span>
+
+            {% elif offer.status == 'Pending' %}
+
+                <span class="badge bg-warning text-dark">
+                    Pending
+                </span>
+
+            {% else %}
+
+                <span class="badge bg-secondary">
+                    {{ offer.status }}
+                </span>
+
+            {% endif %}
+
+        </div>
+
+        <!-- CANDIDATE INFORMATION -->
+
+        <h5 class="mb-3">
+            Candidate Information
+        </h5>
+
+        <div class="row g-4">
+
+            <div class="col-md-6">
+
+                <small class="text-muted">
+                    Candidate Name
+                </small>
+
+                <h6 class="mt-1">
+                    {{ offer.application.candidate.name }}
+                </h6>
+
+            </div>
+
+            <div class="col-md-6">
+
+                <small class="text-muted">
+                    Candidate Email
+                </small>
+
+                <h6 class="mt-1">
+                    {{ offer.application.candidate.email }}
+                </h6>
+
+            </div>
+
+            <div class="col-md-6">
+
+                <small class="text-muted">
+                    Candidate Phone
+                </small>
+
+                <h6 class="mt-1">
+                    {{ offer.application.candidate.phone or 'Not provided' }}
+                </h6>
+
+            </div>
+
+            <div class="col-md-6">
+
+                <small class="text-muted">
+                    Application ID
+                </small>
+
+                <h6 class="mt-1">
+                    #{{ offer.application_id }}
+                </h6>
+
+            </div>
+
+        </div>
+
+        <hr class="my-4">
+
+        <!-- JOB INFORMATION -->
+
+        <h5 class="mb-3">
+            Job Information
+        </h5>
+
+        <div class="row g-4">
+
+            <div class="col-md-6">
+
+                <small class="text-muted">
+                    Job Title
+                </small>
+
+                <h6 class="mt-1">
+                    {{ offer.application.job.title }}
+                </h6>
+
+            </div>
+
+            <div class="col-md-6">
+
+                <small class="text-muted">
+                    Company
+                </small>
+
+                <h6 class="mt-1">
+                    {{ offer.application.job.company }}
+                </h6>
+
+            </div>
+
+            <div class="col-md-6">
+
+                <small class="text-muted">
+                    Job Location
+                </small>
+
+                <h6 class="mt-1">
+                    {{ offer.application.job.location or 'Not specified' }}
+                </h6>
+
+            </div>
+
+        </div>
+
+        <hr class="my-4">
+
+        <!-- EMPLOYMENT DETAILS -->
+
+        <h5 class="mb-3">
+            Employment Details
+        </h5>
+
+        <div class="row g-4">
+
+            <div class="col-md-6">
+
+                <small class="text-muted">
+                    Designation
+                </small>
+
+                <h6 class="mt-1">
+                    {{ offer.designation }}
+                </h6>
+
+            </div>
+
+            <div class="col-md-6">
+
+                <small class="text-muted">
+                    Annual CTC
+                </small>
+
+                <h6 class="mt-1">
+                    ₹{{ "{:,.2f}".format(offer.offered_salary|float) }}
+                </h6>
+
+            </div>
+
+            <div class="col-md-6">
+
+                <small class="text-muted">
+                    Joining Date
+                </small>
+
+                <h6 class="mt-1">
+                    {{ offer.joining_date.strftime('%d %b %Y') if offer.joining_date else '-' }}
+                </h6>
+
+            </div>
+
+            <div class="col-md-6">
+
+                <small class="text-muted">
+                    Offer Expiry Date
+                </small>
+
+                <h6 class="mt-1">
+                    {{ offer.expiry_date.strftime('%d %b %Y') if offer.expiry_date else '-' }}
+                </h6>
+
+            </div>
+
+        </div>
+
+        <hr class="my-4">
+
+        <!-- OFFER TIMELINE -->
+
+        <h5 class="mb-3">
+            Offer Timeline
+        </h5>
+
+        <div class="row g-4">
+
+            <div class="col-md-6">
+
+                <small class="text-muted">
+                    Offer Created
+                </small>
+
+                <h6 class="mt-1">
+                    {{ offer.created_at.strftime('%d %b %Y, %I:%M %p') if offer.created_at else '-' }}
+                </h6>
+
+            </div>
+
+            <div class="col-md-6">
+
+                <small class="text-muted">
+                    Candidate Response Date
+                </small>
+
+                <h6 class="mt-1">
+
+                    {{ offer.responded_at.strftime('%d %b %Y, %I:%M %p') if offer.responded_at else 'Awaiting Response' }}
+
+                </h6>
+
+            </div>
+
+        </div>
+
+        <!-- RESPONSE STATUS -->
+
+        {% if offer.status == 'Accepted' %}
+
+            <div class="alert alert-success mt-4 mb-0">
+
+                <strong>Offer Accepted!</strong>
+
+                <p class="mb-0 mt-1">
+                    The candidate has accepted the employment offer and is marked as hired.
+                </p>
+
+            </div>
+
+        {% elif offer.status == 'Rejected' %}
+
+            <div class="alert alert-danger mt-4 mb-0">
+
+                <strong>Offer Rejected</strong>
+
+                <p class="mb-0 mt-1">
+                    The candidate has rejected the employment offer.
+                </p>
+
+            </div>
+
+        {% elif offer.status == 'Expired' %}
+
+            <div class="alert alert-secondary mt-4 mb-0">
+
+                <strong>Offer Expired</strong>
+
+                <p class="mb-0 mt-1">
+                    The candidate did not respond before the offer expiry date.
+                </p>
+
+            </div>
+
+        {% elif offer.status == 'Cancelled' %}
+
+            <div class="alert alert-secondary mt-4 mb-0">
+
+                <strong>Offer Cancelled</strong>
+
+                <p class="mb-0 mt-1">
+                    This offer has been cancelled by the recruiter.
+                </p>
+
+            </div>
+
+        {% else %}
+
+            <div class="alert alert-warning mt-4 mb-0">
+
+                <strong>Awaiting Candidate Response</strong>
+
+                <p class="mb-0 mt-1">
+                    The candidate has not yet accepted or rejected this offer.
+                </p>
+
+            </div>
+
+        {% endif %}
+
+        <hr class="my-4">
+
+        <!-- ADDITIONAL TERMS -->
+
+        <h5 class="mb-3">
+            Additional Terms and Conditions
+        </h5>
+
+        <div class="p-3 bg-light rounded">
+
+            <p class="mb-0" style="white-space: pre-line;">{{ offer.additional_terms or 'No additional terms provided.' }}</p>
+
+        </div>
+
+        <!-- OFFER LETTER DOWNLOAD -->
+
+        {% if offer.offer_letter %}
+
+            <div class="mt-4">
+
+                <small class="text-muted">
+                    Offer Letter
+                </small>
+
+                <div class="mt-2">
+
+                    <a
+                        href="{{ url_for('recruiter.download_offer', offer_id=offer.id) }}"
+                        class="btn btn-outline-primary"
+                    >
+                        Download Offer Letter
+                    </a>
+
+                </div>
+
+            </div>
+
+        {% else %}
+
+            <div class="alert alert-warning mt-4">
+                Offer letter PDF is not available.
+            </div>
+
+        {% endif %}
+
+        <!-- ACTIONS -->
+
+        <div class="d-flex flex-wrap gap-2 mt-4">
+
+            {% if offer.status == 'Pending' %}
+
+                <form
+                    method="POST"
+                    action="{{ url_for('recruiter.cancel_offer', offer_id=offer.id) }}"
+                    onsubmit="return confirm('Are you sure you want to cancel this offer?');"
+                >
+
+                    <button
+                        type="submit"
+                        class="btn btn-outline-danger"
+                    >
+                        Cancel Offer
+                    </button>
+
+                </form>
+
+            {% endif %}
+
+            <a
+                href="{{ url_for('recruiter.application_details', application_id=offer.application_id) }}"
+                class="btn btn-outline-secondary"
+            >
+                View Application
+            </a>
+
+            <a
+                href="{{ url_for('recruiter.offers') }}"
+                class="btn btn-light"
+            >
+                Back to Offers
+            </a>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

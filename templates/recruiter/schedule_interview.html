@@ -1,0 +1,307 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    {% if interview %}
+        Reschedule Interview | InterviewFlow
+    {% else %}
+        Schedule Interview | InterviewFlow
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+
+<div class="container py-5">
+    <div class="form-page">
+
+        <span class="section-label">INTERVIEW MANAGEMENT</span>
+
+        <h2 class="fw-bold mt-2">
+            {% if interview %}
+                Reschedule Interview
+            {% else %}
+                Schedule Interview Round
+            {% endif %}
+        </h2>
+
+        <p class="text-muted">
+            Application #{{ application.id }}
+            | Candidate #{{ application.candidate_id }}
+        </p>
+
+        <div class="form-card mt-4">
+
+            <h5 class="fw-bold mb-3">Application Information</h5>
+
+            <div class="detail-grid mb-4">
+
+                <div>
+                    <small>Candidate Name</small>
+                    <strong>{{ application.candidate.name }}</strong>
+                </div>
+
+                <div>
+                    <small>Job Title</small>
+                    <strong>{{ application.job.title }}</strong>
+                </div>
+
+                <div>
+                    <small>Company</small>
+                    <strong>{{ application.job.company }}</strong>
+                </div>
+
+                <div>
+                    <small>Application Status</small>
+                    <strong>{{ application.status }}</strong>
+                </div>
+
+            </div>
+
+            <hr class="my-4">
+
+            <form method="POST">
+
+                {% if interview %}
+
+                    <h5 class="fw-bold mb-3">
+                        Reschedule Interview
+                    </h5>
+
+                    <div class="alert alert-info">
+                        You are rescheduling an existing interview.
+                        Its round details remain unchanged.
+                    </div>
+
+                    <div class="row">
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">
+                                Interview Round Number
+                            </label>
+
+                            <input
+                                type="text"
+                                class="form-control"
+                                value="{{ interview.round_label if interview.round_label else 'Round ' ~ interview.round_number }}"
+                                readonly
+                            >
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">
+                                Interview Round Type
+                            </label>
+
+                            <input
+                                type="text"
+                                class="form-control"
+                                value="{{ interview.round_name }}"
+                                readonly
+                            >
+                        </div>
+
+                    </div>
+
+                {% else %}
+
+                    <h5 class="fw-bold mb-3">
+                        New Interview Round
+                    </h5>
+
+                    <div class="row">
+
+                        <!-- MANUAL ROUND NUMBER / LABEL -->
+
+                        <div class="col-md-6 mb-3">
+
+                            <label for="round_label" class="form-label">
+                                Interview Round Number
+                            </label>
+
+                            <input
+                                type="text"
+                                id="round_label"
+                                name="round_label"
+                                class="form-control"
+                                placeholder="Example: Round 1 / Final Round"
+                                required
+                                maxlength="50"
+                            >
+
+                            <small class="text-muted">
+                                Enter Round 1, Round 2, Final Round, etc.
+                            </small>
+
+                        </div>
+
+                        <!-- ROUND TYPE DROPDOWN -->
+
+                        <div class="col-md-6 mb-3">
+
+                            <label for="round_name" class="form-label">
+                                Interview Round Type
+                            </label>
+
+                            <select
+                                id="round_name"
+                                name="round_name"
+                                class="form-select"
+                                required
+                            >
+
+                                <option value="">
+                                    Select interview round type
+                                </option>
+
+                                <option value="Coding Round">
+                                    Coding Round
+                                </option>
+
+                                <option value="Technical Round">
+                                    Technical Round
+                                </option>
+
+                                <option value="Managerial Round">
+                                    Managerial Round
+                                </option>
+
+                                <option value="HR Discussion">
+                                    HR Discussion
+                                </option>
+
+                                <option value="Offer Discussion">
+                                    Offer Discussion
+                                </option>
+
+                                <option value="Others">
+                                    Others
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+                {% endif %}
+
+                <!-- INTERVIEW DATE AND TIME -->
+
+                <div class="mb-3">
+
+                    <label for="interview_date" class="form-label">
+                        Interview Date & Time
+                    </label>
+
+                    <input
+                        type="datetime-local"
+                        id="interview_date"
+                        name="interview_date"
+                        class="form-control"
+                        value="{{ interview.interview_date.strftime('%Y-%m-%dT%H:%M') if interview else '' }}"
+                        required
+                    >
+
+                </div>
+
+                <!-- INTERVIEW MODE -->
+
+                <div class="mb-3">
+
+                    <label for="mode" class="form-label">
+                        Interview Mode
+                    </label>
+
+                    <select
+                        id="mode"
+                        name="mode"
+                        class="form-select"
+                        required
+                    >
+
+                        <option value="">
+                            Select interview mode
+                        </option>
+
+                        <option
+                            value="Online"
+                            {% if interview and interview.interview_mode == 'Online' %}selected{% endif %}
+                        >
+                            Online
+                        </option>
+
+                        <option
+                            value="Offline"
+                            {% if interview and interview.interview_mode == 'Offline' %}selected{% endif %}
+                        >
+                            Offline
+                        </option>
+
+                        <option
+                            value="Phone"
+                            {% if interview and interview.interview_mode == 'Phone' %}selected{% endif %}
+                        >
+                            Phone
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <!-- MEETING LINK / LOCATION -->
+
+                <div class="mb-4">
+
+                    <label for="link" class="form-label">
+                        Meeting Link / Location
+                    </label>
+
+                    <input
+                        type="text"
+                        id="link"
+                        name="link"
+                        class="form-control"
+                        value="{{ interview.meeting_link if interview and interview.meeting_link else '' }}"
+                        placeholder="Enter meeting link or office address"
+                        maxlength="255"
+                    >
+
+                    <small class="text-muted">
+                        For online interviews, provide the meeting link.
+                        For offline interviews, provide the office location.
+                    </small>
+
+                </div>
+
+                <!-- BUTTONS -->
+
+                <div class="d-flex gap-2 flex-wrap">
+
+                    <button
+                        type="submit"
+                        class="btn btn-primary px-4"
+                    >
+                        {% if interview %}
+                            Update Interview Schedule
+                        {% else %}
+                            Schedule Interview
+                        {% endif %}
+                    </button>
+
+                    <a
+                        href="{{ url_for('recruiter.application_details', application_id=application.id) }}"
+                        class="btn btn-light px-4"
+                    >
+                        Cancel
+                    </a>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,677 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+InterviewFlow | Smart Recruitment & Interview Management
+{% endblock %}
+
+{% block styles %}
+<style>
+    .hero-section {
+        background: linear-gradient(135deg, #f7faff 0%, #edf4ff 100%);
+        overflow: hidden;
+        position: relative;
+    }
+
+    .hero-section .container {
+        position: relative;
+        z-index: 1;
+    }
+
+    .hero-label {
+        display: inline-block;
+        background: #e2ecff;
+        color: #2459c5;
+        padding: 9px 16px;
+        border-radius: 30px;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 1px;
+    }
+
+    .hero-title {
+        font-size: clamp(38px, 5vw, 62px);
+        font-weight: 800;
+        line-height: 1.15;
+        color: #172b4d;
+        letter-spacing: -2px;
+    }
+
+    .hero-title span {
+        color: #2563eb;
+    }
+
+    .hero-description {
+        color: #64748b;
+        font-size: 17px;
+        line-height: 1.8;
+        max-width: 580px;
+    }
+
+    .hero-points {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 18px;
+        color: #475569;
+        font-size: 13px;
+        font-weight: 500;
+    }
+
+    .hero-card {
+        background: white;
+        padding: 30px;
+        border-radius: 20px;
+        box-shadow: 0 20px 55px rgba(37, 99, 235, 0.10);
+        border: 1px solid #e5edfa;
+    }
+
+    .hero-icon {
+        background: #eaf1ff;
+        color: #2563eb;
+        width: 45px;
+        height: 45px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        border-radius: 13px;
+        font-size: 25px;
+        font-weight: bold;
+    }
+
+    .overview-step {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 17px 0;
+        border-bottom: 1px solid #edf1f7;
+    }
+
+    .overview-step:last-child {
+        border-bottom: none;
+    }
+
+    .step-number {
+        width: 42px;
+        height: 42px;
+        flex-shrink: 0;
+        background: #edf3ff;
+        color: #2563eb;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    .overview-step strong,
+    .overview-step small {
+        display: block;
+    }
+
+    .overview-step strong {
+        color: #1e293b;
+        font-size: 14px;
+    }
+
+    .overview-step small {
+        color: #94a3b8;
+        margin-top: 5px;
+    }
+
+    .section-label {
+        color: #2563eb;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+    }
+
+    .section-title {
+        color: #172b4d;
+        font-weight: 800;
+        font-size: 34px;
+    }
+
+    .feature-card,
+    .workflow-card {
+        height: 100%;
+        background: white;
+        border: 1px solid #e8edf5;
+        border-radius: 17px;
+        padding: 28px;
+        transition: all 0.25s ease;
+    }
+
+    .feature-card:hover,
+    .workflow-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 35px rgba(15, 55, 110, 0.09);
+        border-color: #cbdcff;
+    }
+
+    .feature-icon {
+        width: 48px;
+        height: 48px;
+        background: #edf3ff;
+        color: #2563eb;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        border-radius: 13px;
+        font-weight: 800;
+        margin-bottom: 22px;
+    }
+
+    .feature-card h5,
+    .workflow-card h5 {
+        color: #172b4d;
+        font-weight: 700;
+        margin-bottom: 12px;
+    }
+
+    .feature-card p,
+    .workflow-card p {
+        color: #64748b;
+        font-size: 14px;
+        line-height: 1.8;
+        margin-bottom: 0;
+    }
+
+    .workflow-section {
+        background: #f7f9fd;
+    }
+
+    .workflow-icon {
+        font-size: 25px;
+        color: #2563eb;
+        margin-bottom: 16px;
+    }
+
+    .cta-section {
+        background: linear-gradient(120deg, #1749ad, #2563eb);
+        border-radius: 22px;
+        padding: 60px 25px;
+        color: white;
+    }
+
+    .cta-section h2 {
+        font-weight: 800;
+        font-size: 34px;
+    }
+
+    .cta-section p {
+        color: #dce8ff;
+        margin: 16px auto 25px;
+        max-width: 600px;
+        line-height: 1.8;
+    }
+
+    .cta-section .btn {
+        background: white;
+        color: #1d4ed8;
+        border: none;
+        font-weight: 700;
+    }
+
+    .cta-section .btn:hover {
+        background: #edf3ff;
+        color: #1749ad;
+    }
+
+    @media (max-width: 768px) {
+        .hero-title {
+            letter-spacing: -1px;
+        }
+
+        .hero-card {
+            padding: 22px;
+        }
+
+        .section-title {
+            font-size: 27px;
+        }
+
+        .hero-points {
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .cta-section {
+            padding: 42px 20px;
+        }
+
+        .cta-section h2 {
+            font-size: 27px;
+        }
+    }
+</style>
+{% endblock %}
+
+
+{% block content %}
+
+<!-- HERO SECTION -->
+<section class="hero-section">
+
+    <div class="container">
+
+        <div class="row align-items-center py-5" style="min-height: 620px;">
+
+            <div class="col-lg-7 py-4">
+
+                <span class="hero-label">
+                    SMART RECRUITMENT PLATFORM
+                </span>
+
+                <h1 class="hero-title mt-4">
+                    Find the right talent.
+                    <span>Build the future.</span>
+                </h1>
+
+                <p class="hero-description mt-4">
+                    InterviewFlow simplifies the recruitment process by
+                    connecting recruiters and candidates on one platform.
+                    Manage jobs, track applications, schedule interviews
+                    and follow every hiring stage with ease.
+                </p>
+
+                <div class="d-flex flex-wrap gap-3 mt-4">
+
+                    <a href="{{ url_for('auth.register') }}"
+                       class="btn btn-primary btn-lg px-4">
+                        Get Started
+                    </a>
+
+                    <a href="{{ url_for('auth.login') }}"
+                       class="btn btn-outline-primary btn-lg px-4">
+                        Sign In
+                    </a>
+
+                </div>
+
+                <div class="hero-points mt-4">
+
+                    <span>✓ Easy Job Applications</span>
+                    <span>✓ Interview Tracking</span>
+                    <span>✓ Centralized Hiring</span>
+
+                </div>
+
+            </div>
+
+
+            <div class="col-lg-5 mt-5 mt-lg-0">
+
+                <div class="hero-card">
+
+                    <div class="d-flex justify-content-between align-items-center">
+
+                        <div>
+                            <small class="text-muted fw-semibold">
+                                RECRUITMENT OVERVIEW
+                            </small>
+
+                            <h4 class="fw-bold mt-2 mb-0">
+                                Your hiring journey
+                            </h4>
+                        </div>
+
+                        <div class="hero-icon">↗</div>
+
+                    </div>
+
+                    <div class="overview-step mt-4">
+
+                        <span class="step-number">01</span>
+
+                        <div>
+                            <strong>Explore Opportunities</strong>
+                            <small>Discover available positions</small>
+                        </div>
+
+                    </div>
+
+                    <div class="overview-step">
+
+                        <span class="step-number">02</span>
+
+                        <div>
+                            <strong>Submit Applications</strong>
+                            <small>Apply for your preferred jobs</small>
+                        </div>
+
+                    </div>
+
+                    <div class="overview-step">
+
+                        <span class="step-number">03</span>
+
+                        <div>
+                            <strong>Attend Interviews</strong>
+                            <small>Connect with recruiters</small>
+                        </div>
+
+                    </div>
+
+                    <div class="overview-step">
+
+                        <span class="step-number">04</span>
+
+                        <div>
+                            <strong>Track Your Progress</strong>
+                            <small>Stay updated at every stage</small>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- FEATURES SECTION -->
+<section class="container py-5">
+
+    <div class="text-center mb-5">
+
+        <span class="section-label">
+            PLATFORM FEATURES
+        </span>
+
+        <h2 class="section-title mt-3">
+            Everything recruitment needs
+        </h2>
+
+        <p class="text-muted mt-3">
+            Powerful tools to make the hiring process simpler and more organized.
+        </p>
+
+    </div>
+
+
+    <div class="row g-4">
+
+        <div class="col-md-6 col-lg-3">
+
+            <div class="feature-card">
+
+                <div class="feature-icon">01</div>
+
+                <h5>Job Management</h5>
+
+                <p>
+                    Create, publish, update and manage job opportunities
+                    from one centralized dashboard.
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-md-6 col-lg-3">
+
+            <div class="feature-card">
+
+                <div class="feature-icon">02</div>
+
+                <h5>Application Tracking</h5>
+
+                <p>
+                    Review candidate applications and monitor recruitment
+                    progress at every stage.
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-md-6 col-lg-3">
+
+            <div class="feature-card">
+
+                <div class="feature-icon">03</div>
+
+                <h5>Interview Scheduling</h5>
+
+                <p>
+                    Schedule interview rounds, manage meeting details
+                    and record recruiter feedback.
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-md-6 col-lg-3">
+
+            <div class="feature-card">
+
+                <div class="feature-icon">04</div>
+
+                <h5>Notifications</h5>
+
+                <p>
+                    Keep candidates informed about application updates,
+                    interview schedules and decisions.
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- WORKFLOW SECTION -->
+<section class="workflow-section py-5">
+
+    <div class="container">
+
+        <div class="text-center mb-5">
+
+            <span class="section-label">
+                SIMPLE WORKFLOW
+            </span>
+
+            <h2 class="section-title mt-3">
+                Designed for everyone
+            </h2>
+
+            <p class="text-muted mt-3">
+                A simple and organized experience for both sides of recruitment.
+            </p>
+
+        </div>
+
+
+        <div class="row g-4">
+
+            <!-- Recruiter -->
+            <div class="col-lg-6">
+
+                <div class="workflow-card">
+
+                    <div class="workflow-icon">▣</div>
+
+                    <h5>For Recruiters</h5>
+
+                    <p class="mb-3">
+                        Manage your complete hiring workflow in one place.
+                    </p>
+
+                    <ul class="text-muted small lh-lg mb-0">
+
+                        <li>Create and manage job postings</li>
+
+                        <li>Review candidate applications</li>
+
+                        <li>Shortlist suitable candidates</li>
+
+                        <li>Schedule multiple interview rounds</li>
+
+                        <li>Share feedback and final decisions</li>
+
+                    </ul>
+
+                    <a href="{{ url_for('auth.register') }}"
+                       class="btn btn-outline-primary mt-4">
+                        Join as Recruiter
+                    </a>
+
+                </div>
+
+            </div>
+
+
+            <!-- Candidate -->
+            <div class="col-lg-6">
+
+                <div class="workflow-card">
+
+                    <div class="workflow-icon">◎</div>
+
+                    <h5>For Candidates</h5>
+
+                    <p class="mb-3">
+                        Discover opportunities and follow your application journey.
+                    </p>
+
+                    <ul class="text-muted small lh-lg mb-0">
+
+                        <li>Explore available job opportunities</li>
+
+                        <li>Apply using your resume</li>
+
+                        <li>Track application status</li>
+
+                        <li>View scheduled interview rounds</li>
+
+                        <li>Receive updates and recruiter feedback</li>
+
+                    </ul>
+
+                    <a href="{{ url_for('auth.register') }}"
+                       class="btn btn-outline-primary mt-4">
+                        Join as Candidate
+                    </a>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- HOW IT WORKS -->
+<section class="container py-5">
+
+    <div class="text-center mb-5">
+
+        <span class="section-label">
+            HOW IT WORKS
+        </span>
+
+        <h2 class="section-title mt-3">
+            Your journey, simplified
+        </h2>
+
+    </div>
+
+
+    <div class="row g-4 text-center">
+
+        <div class="col-md-4">
+
+            <div class="feature-card">
+
+                <div class="feature-icon mx-auto">01</div>
+
+                <h5>Create an Account</h5>
+
+                <p>
+                    Register as a recruiter or candidate and access
+                    your personalized dashboard.
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-md-4">
+
+            <div class="feature-card">
+
+                <div class="feature-icon mx-auto">02</div>
+
+                <h5>Connect and Engage</h5>
+
+                <p>
+                    Recruiters publish jobs while candidates explore
+                    opportunities and submit applications.
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-md-4">
+
+            <div class="feature-card">
+
+                <div class="feature-icon mx-auto">03</div>
+
+                <h5>Track Every Stage</h5>
+
+                <p>
+                    Follow applications, interview schedules,
+                    feedback and final hiring decisions.
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- CALL TO ACTION -->
+<section class="container pb-5">
+
+    <div class="cta-section text-center">
+
+        <h2>Ready to simplify recruitment?</h2>
+
+        <p>
+            Bring your hiring process together with InterviewFlow.
+            Create your account and get started today.
+        </p>
+
+        <a href="{{ url_for('auth.register') }}"
+           class="btn btn-lg px-4">
+            Create Your Account
+        </a>
+
+    </div>
+
+</section>
+
+{% endblock %}

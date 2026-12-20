@@ -1,0 +1,199 @@
+
+{% extends "base.html" %}
+
+{% block title %}Applications | InterviewFlow{% endblock %}
+
+{% block content %}
+
+<div class="container py-5">
+
+    <!-- Page Heading -->
+    <div class="dashboard-heading">
+
+        <div>
+            <span class="section-label">RECRUITER PANEL</span>
+
+            <h2 class="fw-bold mt-2">Candidate Applications</h2>
+
+            <p class="text-muted">
+                Review and manage applications received for your job openings.
+            </p>
+        </div>
+
+        <a href="{{ url_for('recruiter.dashboard') }}"
+           class="btn btn-outline-primary">
+            Back to Dashboard
+        </a>
+
+    </div>
+
+    <!-- Application Statistics -->
+    <div class="row g-3 mt-3 mb-4">
+
+        <div class="col-md-4">
+            <div class="stat-card">
+                <p>Total Applications</p>
+                <h3>{{ applications|length }}</h3>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="stat-card">
+                <p>Shortlisted</p>
+                <h3>
+                    {{ applications|selectattr('status', 'equalto', 'Shortlisted')|list|length }}
+                </h3>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="stat-card">
+                <p>Selected</p>
+                <h3>
+                    {{ applications|selectattr('status', 'equalto', 'Selected')|list|length }}
+                </h3>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Applications Table -->
+    <div class="data-card mt-4">
+
+        <div class="data-card-heading">
+
+            <h5>All Applications</h5>
+
+            <span class="text-muted small">
+                {{ applications|length }} Applications
+            </span>
+
+        </div>
+
+        <div class="table-responsive">
+
+            <table class="table align-middle mb-0">
+
+                <thead>
+                    <tr>
+                        <th>Application ID</th>
+                        <th>Candidate</th>
+                        <th>Job Position</th>
+                        <th>Applied Date</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for application in applications %}
+
+                    <tr>
+
+                        <td>
+                            <strong>#{{ application.id }}</strong>
+                        </td>
+
+                        <td>
+                            <div>
+                                <strong>
+                                    {{ application.candidate.name }}
+                                </strong>
+
+                                <div class="small text-muted">
+                                    {{ application.candidate.email }}
+                                </div>
+                            </div>
+                        </td>
+
+                        <td>
+                            {{ application.job.title }}
+                        </td>
+
+                        <td>
+                            {{ application.applied_at.strftime('%d %b %Y') if application.applied_at else '-' }}
+                        </td>
+
+                        <td>
+
+                            {% if application.status == 'Selected' %}
+
+                                <span class="badge bg-success">
+                                    Selected
+                                </span>
+
+                            {% elif application.status == 'Rejected' %}
+
+                                <span class="badge bg-danger">
+                                    Rejected
+                                </span>
+
+                            {% elif application.status == 'Shortlisted' %}
+
+                                <span class="badge bg-info text-dark">
+                                    Shortlisted
+                                </span>
+
+                            {% elif application.status == 'Interview Scheduled' %}
+
+                                <span class="badge bg-primary">
+                                    Interview Scheduled
+                                </span>
+
+                            {% elif application.status == 'On Hold' %}
+
+                                <span class="badge bg-warning text-dark">
+                                    On Hold
+                                </span>
+
+                            {% else %}
+
+                                <span class="badge bg-secondary">
+                                    {{ application.status }}
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+
+                            <a
+                                href="{{ url_for('recruiter.application_details', application_id=application.id) }}"
+                                class="btn btn-sm btn-outline-primary"
+                            >
+                                View Details
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+                        <td colspan="6" class="text-center py-5">
+
+                            <h5>No Applications Found</h5>
+
+                            <p class="text-muted mb-0">
+                                Applications will appear here when candidates apply for your jobs.
+                            </p>
+
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

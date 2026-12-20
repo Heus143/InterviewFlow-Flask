@@ -1,0 +1,343 @@
+
+{% extends "base.html" %}
+
+{% block title %}Recruiter Dashboard | InterviewFlow{% endblock %}
+
+{% block content %}
+
+<div class="dashboard-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="dashboard-sidebar">
+        <h4>InterviewFlow</h4>
+        <p class="sidebar-caption">RECRUITER PANEL</p>
+
+        <a class="sidebar-link active" href="{{ url_for('recruiter.dashboard') }}">
+            Dashboard
+        </a>
+
+        <a class="sidebar-link" href="{{ url_for('recruiter.jobs') }}">
+            My Jobs
+        </a>
+
+        <a class="sidebar-link" href="{{ url_for('recruiter.add_job') }}">
+            Post a Job
+        </a>
+
+        <a class="sidebar-link" href="{{ url_for('recruiter.applications') }}">
+            Applications
+        </a>
+
+        <a class="sidebar-link" href="{{ url_for('recruiter.offers') }}">
+            Manage Offers
+        </a>
+
+        <a class="sidebar-link" href="{{ url_for('notifications.list_notifications') }}">
+            Notifications
+        </a>
+    </aside>
+
+    <!-- MAIN DASHBOARD -->
+    <section class="dashboard-main">
+
+        <!-- HEADING -->
+        <div class="dashboard-heading">
+            <div>
+                <span class="section-label">RECRUITER WORKSPACE</span>
+                <h2>Welcome, {{ current_user.name }}</h2>
+                <p>Manage your job openings, applications and candidates.</p>
+            </div>
+
+            <a href="{{ url_for('recruiter.add_job') }}" class="btn btn-primary">
+                + Post New Job
+            </a>
+        </div>
+
+        <!-- MAIN STATISTICS -->
+        <div class="row g-3 mb-4">
+
+            <div class="col-md-6 col-xl-3">
+                <div class="stat-card">
+                    <p>Total Jobs</p>
+                    <h3>{{ total_jobs }}</h3>
+                    <small class="text-muted">Your job postings</small>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-xl-3">
+                <div class="stat-card">
+                    <p>Applications</p>
+                    <h3>{{ total_applications }}</h3>
+                    <small class="text-muted">Applications received</small>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-xl-3">
+                <div class="stat-card">
+                    <p>Shortlisted</p>
+                    <h3>{{ shortlisted }}</h3>
+                    <small class="text-muted">Candidates shortlisted</small>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-xl-3">
+                <div class="stat-card">
+                    <p>Interviews</p>
+                    <h3>{{ total_interviews }}</h3>
+                    <small class="text-muted">Total interview rounds</small>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- VACANCY STATISTICS -->
+        <div class="data-card mb-4">
+            <div class="data-card-heading">
+                <h5>Vacancy Overview</h5>
+            </div>
+
+            <div class="row g-3">
+
+                <div class="col-md-4">
+                    <div class="stat-card">
+                        <p>Total Vacancies</p>
+                        <h3>{{ total_vacancies }}</h3>
+                        <small class="text-muted">Total hiring positions</small>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="stat-card">
+                        <p>Filled Vacancies</p>
+                        <h3>{{ filled_vacancies }}</h3>
+                        <small class="text-muted">Candidates selected</small>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="stat-card">
+                        <p>Remaining Vacancies</p>
+                        <h3>{{ remaining_vacancies }}</h3>
+                        <small class="text-muted">Positions still available</small>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- OFFER STATISTICS -->
+        <div class="data-card mb-4">
+
+            <div class="data-card-heading">
+                <h5>Offer Management Overview</h5>
+
+                <a href="{{ url_for('recruiter.offers') }}">
+                    Manage Offers
+                </a>
+            </div>
+
+            <div class="row g-3">
+
+                <div class="col-md-4">
+                    <div class="stat-card">
+                        <p>Offers Released</p>
+                        <h3>{{ total_offers|default(0) }}</h3>
+                        <small class="text-muted">Total offers created</small>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="stat-card">
+                        <p>Accepted Offers</p>
+                        <h3>{{ accepted_offers|default(0) }}</h3>
+                        <small class="text-muted">Candidates accepted offers</small>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="stat-card">
+                        <p>Hires</p>
+                        <h3>{{ hired_candidates|default(0) }}</h3>
+                        <small class="text-muted">Successfully hired candidates</small>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- RECENT JOB POSTINGS -->
+        <div class="data-card mb-4">
+
+            <div class="data-card-heading">
+                <h5>My Recent Job Postings</h5>
+
+                <a href="{{ url_for('recruiter.jobs') }}">
+                    View All
+                </a>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+
+                    <thead>
+                        <tr>
+                            <th>Position</th>
+                            <th>Company</th>
+                            <th>Location</th>
+                            <th>Posted Date</th>
+                            <th>Vacancies</th>
+                            <th>Applications</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for job in jobs[:5] %}
+                        <tr>
+
+                            <td>
+                                <strong>{{ job.title }}</strong>
+                            </td>
+
+                            <td>{{ job.company }}</td>
+
+                            <td>{{ job.location or '-' }}</td>
+
+                            <td>
+                                {{ job.created_at.strftime('%d %b %Y') if job.created_at else '-' }}
+                            </td>
+
+                            <td>
+                                <span class="badge bg-primary">
+                                    {{ job.vacancies or 1 }}
+                                </span>
+                            </td>
+
+                            <td>{{ job.applications|length }}</td>
+
+                            <td>
+                                {% if job.is_active %}
+                                    <span class="badge bg-success">Active</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">Inactive</span>
+                                {% endif %}
+                            </td>
+
+                        </tr>
+
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center py-4">
+                                <p class="mb-2">You haven't posted any jobs yet.</p>
+
+                                <a href="{{ url_for('recruiter.add_job') }}"
+                                   class="btn btn-sm btn-primary">
+                                    Post Your First Job
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+
+                </table>
+            </div>
+        </div>
+
+        <!-- RECENT APPLICATIONS -->
+        <div class="data-card">
+
+            <div class="data-card-heading">
+                <h5>Recent Applications</h5>
+
+                <a href="{{ url_for('recruiter.applications') }}">
+                    View All
+                </a>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+
+                    <thead>
+                        <tr>
+                            <th>Application ID</th>
+                            <th>Candidate</th>
+                            <th>Job Position</th>
+                            <th>Applied Date</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for application in applications %}
+                        <tr>
+
+                            <td>#{{ application.id }}</td>
+
+                            <td>
+                                <strong>{{ application.candidate.name }}</strong>
+                            </td>
+
+                            <td>{{ application.job.title }}</td>
+
+                            <td>
+                                {{ application.applied_at.strftime('%d %b %Y') if application.applied_at else '-' }}
+                            </td>
+
+                            <td>
+
+                                {% if application.status == 'Selected' %}
+                                    <span class="badge bg-success">Selected</span>
+
+                                {% elif application.status == 'Hired' %}
+                                    <span class="badge bg-success">Hired</span>
+
+                                {% elif application.status == 'Offer Released' %}
+                                    <span class="badge bg-primary">Offer Released</span>
+
+                                {% elif application.status == 'Rejected' %}
+                                    <span class="badge bg-danger">Rejected</span>
+
+                                {% elif application.status == 'Shortlisted' %}
+                                    <span class="badge bg-info text-dark">Shortlisted</span>
+
+                                {% elif application.status == 'Interview Scheduled' %}
+                                    <span class="badge bg-primary">Interview Scheduled</span>
+
+                                {% elif application.status == 'On Hold' %}
+                                    <span class="badge bg-warning text-dark">On Hold</span>
+
+                                {% else %}
+                                    <span class="badge bg-secondary">
+                                        {{ application.status }}
+                                    </span>
+                                {% endif %}
+
+                            </td>
+
+                            <td>
+                                <a href="{{ url_for('recruiter.application_details', application_id=application.id) }}"
+                                   class="btn btn-sm btn-outline-primary">
+                                    View Details
+                                </a>
+                            </td>
+
+                        </tr>
+
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center py-4">
+                                No applications received yet.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+
+                </table>
+            </div>
+        </div>
+
+    </section>
+</div>
+
+{% endblock %}

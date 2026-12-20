@@ -1,0 +1,302 @@
+
+{% extends "base.html" %}
+
+{% block title %}Create Account | InterviewFlow{% endblock %}
+
+{% block content %}
+
+<section class="auth-section">
+
+    <div class="auth-container">
+
+        <!-- Heading -->
+        <div class="auth-heading">
+
+            <span class="section-label">
+                JOIN INTERVIEWFLOW
+            </span>
+
+            <h2>Create Your Account</h2>
+
+            <p>
+                Start your recruitment journey with us.
+            </p>
+
+        </div>
+
+        <!-- Registration Form -->
+        <form
+            method="POST"
+            action="{{ url_for('auth.register') }}"
+            class="auth-card"
+            id="register-form"
+        >
+
+            <!-- Full Name -->
+            <div class="form-group mb-3">
+
+                <label for="name" class="form-label">
+                    Full Name *
+                </label>
+
+                <input
+                    type="text"
+                    id="name"
+                    name="name"
+                    class="form-control"
+                    placeholder="Enter your full name"
+                    maxlength="100"
+                    autocomplete="name"
+                    required
+                >
+
+            </div>
+
+            <!-- Email -->
+            <div class="form-group mb-3">
+
+                <label for="email" class="form-label">
+                    Email Address *
+                </label>
+
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    class="form-control"
+                    placeholder="name@example.com"
+                    maxlength="120"
+                    autocomplete="email"
+                    required
+                >
+
+            </div>
+
+            <!-- Phone -->
+            <div class="form-group mb-3">
+
+                <label for="phone" class="form-label">
+                    Phone Number
+                </label>
+
+                <input
+                    type="tel"
+                    id="phone"
+                    name="phone"
+                    class="form-control"
+                    placeholder="Enter phone number"
+                    maxlength="20"
+                    autocomplete="tel"
+                >
+
+            </div>
+
+            <!-- Role -->
+            <div class="form-group mb-3">
+
+                <label for="role" class="form-label">
+                    Register As *
+                </label>
+
+                <select
+                    id="role"
+                    name="role"
+                    class="form-select"
+                    required
+                >
+
+                    <option value="">
+                        Select account type
+                    </option>
+
+                    <option value="candidate">
+                        Candidate
+                    </option>
+
+                    <option value="recruiter">
+                        Recruiter
+                    </option>
+
+                </select>
+
+            </div>
+
+            <!-- Password -->
+            <div class="form-group mb-3">
+
+                <label for="password" class="form-label">
+                    Password *
+                </label>
+
+                <div class="input-group">
+
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        class="form-control"
+                        placeholder="Minimum 8 characters"
+                        minlength="8"
+                        autocomplete="new-password"
+                        required
+                    >
+
+                    <button
+                        type="button"
+                        class="btn btn-outline-secondary"
+                        id="toggle-password"
+                        aria-label="Show password"
+                    >
+                        Show
+                    </button>
+
+                </div>
+
+                <small class="text-muted">
+                    Use at least 8 characters.
+                </small>
+
+            </div>
+
+            <!-- Confirm Password -->
+            <div class="form-group mb-4">
+
+                <label for="confirm_password" class="form-label">
+                    Confirm Password *
+                </label>
+
+                <div class="input-group">
+
+                    <input
+                        type="password"
+                        id="confirm_password"
+                        name="confirm_password"
+                        class="form-control"
+                        placeholder="Re-enter password"
+                        minlength="8"
+                        autocomplete="new-password"
+                        required
+                    >
+
+                    <button
+                        type="button"
+                        class="btn btn-outline-secondary"
+                        id="toggle-confirm-password"
+                        aria-label="Show confirm password"
+                    >
+                        Show
+                    </button>
+
+                </div>
+
+                <small id="password-message"
+                       class="text-danger d-none">
+                    Passwords do not match.
+                </small>
+
+            </div>
+
+            <!-- Submit -->
+            <button
+                type="submit"
+                class="btn btn-primary w-100 auth-submit"
+            >
+                Create Account
+            </button>
+
+            <!-- Login Link -->
+            <p class="auth-switch">
+
+                Already have an account?
+
+                <a href="{{ url_for('auth.login') }}">
+                    Sign In
+                </a>
+
+            </p>
+
+        </form>
+
+    </div>
+
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script>
+
+    // Password visibility
+    function togglePasswordVisibility(inputId, buttonId) {
+
+        const input = document.getElementById(inputId);
+        const button = document.getElementById(buttonId);
+
+        button.addEventListener("click", function () {
+
+            if (input.type === "password") {
+
+                input.type = "text";
+                button.textContent = "Hide";
+                button.setAttribute("aria-label", "Hide password");
+
+            } else {
+
+                input.type = "password";
+                button.textContent = "Show";
+                button.setAttribute("aria-label", "Show password");
+
+            }
+
+        });
+
+    }
+
+    togglePasswordVisibility("password", "toggle-password");
+
+    togglePasswordVisibility(
+        "confirm_password",
+        "toggle-confirm-password"
+    );
+
+    // Confirm password validation
+    const form = document.getElementById("register-form");
+
+    const password = document.getElementById("password");
+
+    const confirmPassword = document.getElementById("confirm_password");
+
+    const passwordMessage = document.getElementById("password-message");
+
+    form.addEventListener("submit", function (event) {
+
+        if (password.value !== confirmPassword.value) {
+
+            event.preventDefault();
+
+            passwordMessage.classList.remove("d-none");
+
+            confirmPassword.focus();
+
+        } else {
+
+            passwordMessage.classList.add("d-none");
+
+        }
+
+    });
+
+    confirmPassword.addEventListener("input", function () {
+
+        if (password.value === confirmPassword.value) {
+
+            passwordMessage.classList.add("d-none");
+
+        }
+
+    });
+
+</script>
+
+{% endblock %}

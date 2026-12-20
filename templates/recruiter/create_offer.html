@@ -1,0 +1,287 @@
+
+{% extends "base.html" %}
+
+{% block title %}Create Job Offer | InterviewFlow{% endblock %}
+
+{% block content %}
+
+<div class="container py-5">
+
+    <!-- PAGE HEADER -->
+
+    <div class="dashboard-heading mb-4">
+
+        <div>
+            <span class="section-label">OFFER MANAGEMENT</span>
+
+            <h2 class="fw-bold mt-2">
+                Create Job Offer
+            </h2>
+
+            <p class="text-muted">
+                Prepare and release an employment offer to the selected candidate.
+            </p>
+        </div>
+
+        <a
+            href="{{ url_for('recruiter.offers') }}"
+            class="btn btn-outline-secondary"
+        >
+            Back to Offers
+        </a>
+
+    </div>
+
+    <div class="data-card">
+
+        <!-- CANDIDATE INFORMATION -->
+
+        <div class="data-card-heading">
+            <h5>Candidate Information</h5>
+        </div>
+
+        <div class="row g-3 mb-4">
+
+            <div class="col-md-6">
+
+                <label class="form-label text-muted">
+                    Candidate Name
+                </label>
+
+                <p class="fw-semibold">
+                    {{ application.candidate.name }}
+                </p>
+
+            </div>
+
+            <div class="col-md-6">
+
+                <label class="form-label text-muted">
+                    Email Address
+                </label>
+
+                <p class="fw-semibold">
+                    {{ application.candidate.email }}
+                </p>
+
+            </div>
+
+            <div class="col-md-6">
+
+                <label class="form-label text-muted">
+                    Job Title
+                </label>
+
+                <p class="fw-semibold">
+                    {{ application.job.title }}
+                </p>
+
+            </div>
+
+            <div class="col-md-6">
+
+                <label class="form-label text-muted">
+                    Company
+                </label>
+
+                <p class="fw-semibold">
+                    {{ application.job.company }}
+                </p>
+
+            </div>
+
+            <div class="col-md-6">
+
+                <label class="form-label text-muted">
+                    Application ID
+                </label>
+
+                <p class="fw-semibold">
+                    #{{ application.id }}
+                </p>
+
+            </div>
+
+            <div class="col-md-6">
+
+                <label class="form-label text-muted">
+                    Application Status
+                </label>
+
+                <p>
+                    <span class="badge bg-success">
+                        {{ application.status }}
+                    </span>
+                </p>
+
+            </div>
+
+        </div>
+
+        <hr>
+
+        <!-- OFFER DETAILS -->
+
+        <div class="data-card-heading mt-4">
+
+            <h5>Offer Details</h5>
+
+            <p class="text-muted small mb-0">
+                Enter the employment details before releasing the offer.
+            </p>
+
+        </div>
+
+        <form
+            method="POST"
+            action="{{ url_for('recruiter.create_offer', application_id=application.id) }}"
+        >
+
+            <div class="row g-3">
+
+                <!-- DESIGNATION -->
+
+                <div class="col-md-6">
+
+                    <label class="form-label">
+                        Designation <span class="text-danger">*</span>
+                    </label>
+
+                    <input
+                        type="text"
+                        name="designation"
+                        class="form-control"
+                        value="{{ application.job.title }}"
+                        placeholder="Enter job designation"
+                        maxlength="150"
+                        required
+                    >
+
+                </div>
+
+                <!-- ANNUAL CTC -->
+
+                <div class="col-md-6">
+
+                    <label class="form-label">
+                        Annual CTC (₹) <span class="text-danger">*</span>
+                    </label>
+
+                    <input
+                        type="number"
+                        name="offered_salary"
+                        class="form-control"
+                        min="1"
+                        step="0.01"
+                        placeholder="Example: 450000"
+                        required
+                    >
+
+                    <small class="text-muted">
+                        Enter annual salary in INR.
+                    </small>
+
+                </div>
+
+                <!-- JOINING DATE -->
+
+                <div class="col-md-6">
+
+                    <label class="form-label">
+                        Joining Date <span class="text-danger">*</span>
+                    </label>
+
+                    <input
+                        type="date"
+                        name="joining_date"
+                        class="form-control"
+                        min="{{ today.isoformat() if today is defined else '' }}"
+                        required
+                    >
+
+                </div>
+
+                <!-- EXPIRY DATE -->
+
+                <div class="col-md-6">
+
+                    <label class="form-label">
+                        Offer Expiry Date <span class="text-danger">*</span>
+                    </label>
+
+                    <input
+                        type="date"
+                        name="expiry_date"
+                        class="form-control"
+                        min="{{ today.isoformat() if today is defined else '' }}"
+                        required
+                    >
+
+                </div>
+
+                <!-- ADDITIONAL TERMS -->
+
+                <div class="col-12">
+
+                    <label class="form-label">
+                        Additional Terms and Conditions
+                    </label>
+
+                    <textarea
+                        name="additional_terms"
+                        class="form-control"
+                        rows="5"
+                        placeholder="Enter work location, employment terms, probation period, benefits and other conditions..."
+                    ></textarea>
+
+                </div>
+
+            </div>
+
+            <!-- OFFER RELEASE INFORMATION -->
+
+            <div class="alert alert-info mt-4">
+
+                <strong>Before releasing the offer:</strong>
+
+                <ul class="mb-0 mt-2">
+
+                    <li>Verify candidate information.</li>
+
+                    <li>Check annual CTC and joining date.</li>
+
+                    <li>Confirm the offer expiry date.</li>
+
+                    <li>Review additional employment terms.</li>
+
+                </ul>
+
+            </div>
+
+            <!-- FORM ACTIONS -->
+
+            <div class="d-flex justify-content-end flex-wrap gap-2 mt-4">
+
+                <a
+                    href="{{ url_for('recruiter.offers') }}"
+                    class="btn btn-outline-secondary"
+                >
+                    Cancel
+                </a>
+
+                <button
+                    type="submit"
+                    class="btn btn-primary"
+                >
+                    Release Job Offer
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+{% endblock %}

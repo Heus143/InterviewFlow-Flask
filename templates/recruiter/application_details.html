@@ -1,0 +1,834 @@
+
+{% extends "base.html" %}
+
+{% block title %}Application Details | InterviewFlow{% endblock %}
+
+{% block content %}
+
+<div class="container py-5">
+    <div class="form-page">
+
+        <span class="section-label">CANDIDATE REVIEW</span>
+
+        <h2 class="fw-bold mt-2">Application Details</h2>
+
+        <p class="text-muted">
+            Review candidate information and manage every stage of recruitment.
+        </p>
+
+        {% set offer = application.job_offer if application.job_offer is defined else none %}
+
+        <!-- CANDIDATE INFORMATION -->
+
+        <div class="form-card mt-4">
+
+            <h5 class="fw-bold mb-4">Candidate Information</h5>
+
+            <div class="detail-grid">
+
+                <div>
+                    <small>Candidate Name</small>
+                    <strong>{{ candidate.name }}</strong>
+                </div>
+
+                <div>
+                    <small>Email Address</small>
+                    <strong>{{ candidate.email }}</strong>
+                </div>
+
+                <div>
+                    <small>Phone Number</small>
+                    <strong>{{ candidate.phone or 'Not provided' }}</strong>
+                </div>
+
+                <div>
+                    <small>Application ID</small>
+                    <strong>#{{ application.id }}</strong>
+                </div>
+
+                <div>
+                    <small>Applied On</small>
+                    <strong>
+                        {{ application.applied_at.strftime('%d %b %Y') if application.applied_at else '-' }}
+                    </strong>
+                </div>
+
+                <div>
+                    <small>Application Status</small>
+
+                    {% if application.status in ['Selected', 'Hired'] %}
+                        <span class="badge bg-success">{{ application.status }}</span>
+
+                    {% elif application.status in ['Rejected', 'Not Shortlisted'] %}
+                        <span class="badge bg-danger">{{ application.status }}</span>
+
+                    {% elif application.status == 'Shortlisted' %}
+                        <span class="badge bg-info text-dark">{{ application.status }}</span>
+
+                    {% elif application.status in ['Interview Scheduled', 'Interview In Progress', 'Offer Released'] %}
+                        <span class="badge bg-primary">{{ application.status }}</span>
+
+                    {% elif application.status == 'On Hold' %}
+                        <span class="badge bg-warning text-dark">{{ application.status }}</span>
+
+                    {% elif application.status == 'Under Review' %}
+                        <span class="badge bg-warning text-dark">{{ application.status }}</span>
+
+                    {% else %}
+                        <span class="badge bg-secondary">{{ application.status }}</span>
+                    {% endif %}
+                </div>
+
+            </div>
+
+            <hr class="my-4">
+
+            <!-- JOB INFORMATION -->
+
+            <h5 class="fw-bold mb-3">Job Information</h5>
+
+            <div class="detail-grid">
+
+                <div>
+                    <small>Job ID</small>
+                    <strong>#{{ application.job.id }}</strong>
+                </div>
+
+                <div>
+                    <small>Job Title</small>
+                    <strong>{{ application.job.title }}</strong>
+                </div>
+
+                <div>
+                    <small>Company</small>
+                    <strong>{{ application.job.company }}</strong>
+                </div>
+
+                <div>
+                    <small>Location</small>
+                    <strong>{{ application.job.location or 'Not specified' }}</strong>
+                </div>
+
+            </div>
+
+            <hr class="my-4">
+
+            <!-- CANDIDATE RESUME -->
+
+            <h5 class="fw-bold mb-3">Candidate Resume</h5>
+
+            {% if application.resume %}
+
+                <p class="text-muted">
+                    Candidate has uploaded a resume in PDF format.
+                </p>
+
+                <a
+                    href="{{ url_for('recruiter.download_resume', application_id=application.id) }}"
+                    class="btn btn-outline-primary btn-sm"
+                >
+                    Download Resume
+                </a>
+
+            {% else %}
+
+                <p class="text-muted">
+                    No resume uploaded.
+                </p>
+
+            {% endif %}
+
+            <hr class="my-4">
+
+            <!-- INITIAL SCREENING -->
+
+            <h5 class="fw-bold mb-2">Initial Screening</h5>
+
+            <p class="text-muted">
+                Review the candidate profile and select the appropriate screening decision.
+            </p>
+
+            {% if application.status in ['Applied', 'Under Review'] and not application.interviews %}
+
+                <form
+                    method="POST"
+                    action="{{ url_for('recruiter.update_application_status', application_id=application.id) }}"
+                >
+
+                    <div class="mb-3">
+
+                        <label class="form-label fw-semibold">
+                            Recruitment Decision
+                        </label>
+
+                        <select
+                            name="decision"
+                            class="form-select"
+                            required
+                        >
+
+                            <option value="" disabled selected>
+                                Select a decision
+                            </option>
+
+                            <option value="Under Review">Under Review</option>
+                            <option value="Shortlisted">Shortlisted</option>
+                            <option value="Not Shortlisted">Not Shortlisted</option>
+                            <option value="Rejected">Rejected</option>
+
+                        </select>
+
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        Update Screening Decision
+                    </button>
+
+                </form>
+
+            {% elif application.status == 'Shortlisted' %}
+
+                <div class="alert alert-success mb-0">
+                    Candidate has been shortlisted and is eligible for interview scheduling.
+                </div>
+
+            {% elif application.status == 'Not Shortlisted' %}
+
+                <div class="alert alert-warning mb-0">
+                    Candidate was not shortlisted during initial screening.
+                </div>
+
+            {% elif application.status == 'Rejected' %}
+
+                <div class="alert alert-danger mb-0">
+                    This application has been rejected.
+                </div>
+
+            {% else %}
+
+                <p class="text-muted mb-0">
+                    Initial screening is completed.
+                </p>
+
+            {% endif %}
+
+            <hr class="my-4">
+
+            <!-- CONFIGURED INTERVIEW PROCESS -->
+
+            <h5 class="fw-bold mb-2">Configured Interview Process</h5>
+
+            <p class="text-muted">
+                Interview rounds defined for this job description.
+            </p>
+
+            {% if configured_rounds %}
+
+                {% for round in configured_rounds %}
+
+                    {% set completed_interview = namespace(found=none) %}
+
+                    {% for interview in application.interviews %}
+                        {% if interview.round_number == round.round_number %}
+                            {% set completed_interview.found = interview %}
+                        {% endif %}
+                    {% endfor %}
+
+                    <div class="border rounded p-3 mb-2">
+
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+
+                            <div>
+                                <strong>
+                                    Round {{ round.round_number }} - {{ round.round_name }}
+                                </strong>
+
+                                {% if round.description %}
+                                    <p class="text-muted small mb-0 mt-1">
+                                        {{ round.description }}
+                                    </p>
+                                {% endif %}
+                            </div>
+
+                            {% if completed_interview.found %}
+
+                                {% if completed_interview.found.feedback %}
+
+                                    {% if completed_interview.found.feedback.decision == 'Passed' %}
+                                        <span class="badge bg-success">Passed</span>
+
+                                    {% elif completed_interview.found.feedback.decision == 'Failed' %}
+                                        <span class="badge bg-danger">Failed</span>
+
+                                    {% else %}
+                                        <span class="badge bg-warning text-dark">On Hold</span>
+                                    {% endif %}
+
+                                {% elif completed_interview.found.status == 'Scheduled' %}
+                                    <span class="badge bg-primary">Scheduled</span>
+
+                                {% elif completed_interview.found.status == 'Completed' %}
+                                    <span class="badge bg-info text-dark">Feedback Pending</span>
+
+                                {% elif completed_interview.found.status == 'Cancelled' %}
+                                    <span class="badge bg-secondary">Cancelled</span>
+
+                                {% else %}
+                                    <span class="badge bg-secondary">
+                                        {{ completed_interview.found.status }}
+                                    </span>
+                                {% endif %}
+
+                            {% else %}
+
+                                <span class="badge bg-secondary">Not Started</span>
+
+                            {% endif %}
+
+                        </div>
+
+                    </div>
+
+                {% endfor %}
+
+            {% else %}
+
+                <div class="alert alert-info">
+                    No specific interview rounds have been configured for this job.
+                    The legacy interview process will be used.
+                </div>
+
+            {% endif %}
+
+            <hr class="my-4">
+
+            <!-- INTERVIEW ROUND DETAILS -->
+
+            <h5 class="fw-bold mb-2">Interview Rounds</h5>
+
+            <p class="text-muted">
+                Manage interview schedules and individual round feedback.
+            </p>
+
+            {% if application.interviews %}
+
+                {% for interview in application.interviews %}
+
+                    <div class="border rounded p-3 mb-3">
+
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+
+                            <h6 class="fw-bold mb-0">
+                                {{ interview.round_label or ('Round ' ~ interview.round_number) }}
+                                - {{ interview.round_name }}
+                            </h6>
+
+                            {% if interview.status == 'Scheduled' %}
+                                <span class="badge bg-primary">Scheduled</span>
+
+                            {% elif interview.status == 'Completed' %}
+                                <span class="badge bg-success">Completed</span>
+
+                            {% elif interview.status == 'Cancelled' %}
+                                <span class="badge bg-danger">Cancelled</span>
+
+                            {% else %}
+                                <span class="badge bg-secondary">
+                                    {{ interview.status }}
+                                </span>
+                            {% endif %}
+
+                        </div>
+
+                        <div class="detail-grid">
+
+                            <div>
+                                <small>Interview Date</small>
+                                <strong>
+                                    {{ interview.interview_date.strftime('%d %b %Y, %I:%M %p') if interview.interview_date else '-' }}
+                                </strong>
+                            </div>
+
+                            <div>
+                                <small>Interview Type</small>
+                                <strong>
+                                    {{ interview.round_name or '-' }}
+                                </strong>
+                            </div>
+
+                            <div>
+                                <small>Round Label</small>
+                                <strong>
+                                    {{ interview.round_label or ('Round ' ~ interview.round_number) }}
+                                </strong>
+                            </div>
+
+                            <div>
+                                <small>Interview Mode</small>
+                                <strong>
+                                    {{ interview.interview_mode or '-' }}
+                                </strong>
+                            </div>
+
+                            <div>
+                                <small>Meeting Link / Location</small>
+
+                                {% if interview.meeting_link %}
+                                    <strong>{{ interview.meeting_link }}</strong>
+                                {% else %}
+                                    <strong>Not provided</strong>
+                                {% endif %}
+                            </div>
+
+                        </div>
+
+                        <!-- INTERVIEW ACTIONS -->
+
+                        {% if interview.status == 'Scheduled' %}
+
+                            <div class="d-flex flex-wrap gap-2 mt-3">
+
+                                <a
+                                    href="{{ url_for('recruiter.reschedule_interview', interview_id=interview.id) }}"
+                                    class="btn btn-sm btn-outline-primary"
+                                >
+                                    Reschedule
+                                </a>
+
+                                <form
+                                    method="POST"
+                                    action="{{ url_for('recruiter.complete_interview', interview_id=interview.id) }}"
+                                >
+                                    <button
+                                        type="submit"
+                                        class="btn btn-sm btn-success"
+                                    >
+                                        Mark Completed
+                                    </button>
+                                </form>
+
+                                <form
+                                    method="POST"
+                                    action="{{ url_for('recruiter.cancel_interview', interview_id=interview.id) }}"
+                                    class="delete-form"
+                                >
+                                    <button
+                                        type="submit"
+                                        class="btn btn-sm btn-outline-danger"
+                                    >
+                                        Cancel Interview
+                                    </button>
+                                </form>
+
+                            </div>
+
+                        {% endif %}
+
+                        <!-- ROUND FEEDBACK -->
+
+                        {% if interview.feedback %}
+
+                            <hr class="my-3">
+
+                            <h6 class="fw-bold">Round Feedback</h6>
+
+                            <div class="detail-grid mt-3">
+
+                                <div>
+                                    <small>Rating</small>
+                                    <strong>{{ interview.feedback.rating }}/5</strong>
+                                </div>
+
+                                <div>
+                                    <small>Round Decision</small>
+
+                                    {% if interview.feedback.decision == 'Passed' %}
+                                        <span class="badge bg-success">Passed</span>
+
+                                    {% elif interview.feedback.decision == 'Failed' %}
+                                        <span class="badge bg-danger">Failed</span>
+
+                                    {% else %}
+                                        <span class="badge bg-warning text-dark">
+                                            {{ interview.feedback.decision }}
+                                        </span>
+                                    {% endif %}
+
+                                </div>
+
+                            </div>
+
+                            <div class="mt-3">
+                                <small>Comments</small>
+                                <p class="mb-0">
+                                    {{ interview.feedback.comments or 'No comments provided.' }}
+                                </p>
+                            </div>
+
+                        {% elif interview.status == 'Completed' %}
+
+                            <a
+                                href="{{ url_for('recruiter.feedback', interview_id=interview.id) }}"
+                                class="btn btn-sm btn-primary mt-3"
+                            >
+                                Submit Round Feedback
+                            </a>
+
+                        {% endif %}
+
+                    </div>
+
+                {% endfor %}
+
+            {% else %}
+
+                <div class="border rounded p-4 text-center">
+
+                    <h6 class="fw-semibold">
+                        No Interview Rounds Yet
+                    </h6>
+
+                    <p class="text-muted mb-0">
+                        Interview rounds will appear here after scheduling.
+                    </p>
+
+                </div>
+
+            {% endif %}
+
+            <!-- SCHEDULE NEXT INTERVIEW -->
+
+            {% if application.status in ['Shortlisted', 'Interview Scheduled', 'Interview In Progress'] %}
+
+                {% set scheduling = namespace(can_schedule=false, has_active=false, previous_passed=true) %}
+
+                {% for interview in application.interviews %}
+
+                    {% if interview.status == 'Scheduled' %}
+                        {% set scheduling.has_active = true %}
+                    {% endif %}
+
+                    {% if interview.status == 'Completed' and (not interview.feedback or interview.feedback.decision != 'Passed') %}
+                        {% set scheduling.previous_passed = false %}
+                    {% endif %}
+
+                    {% if interview.status == 'Cancelled' %}
+                        {% set scheduling.previous_passed = false %}
+                    {% endif %}
+
+                {% endfor %}
+
+                {% if not application.interviews %}
+                    {% set scheduling.can_schedule = true %}
+                {% elif scheduling.previous_passed and not scheduling.has_active %}
+                    {% set scheduling.can_schedule = true %}
+                {% endif %}
+
+                {% if configured_rounds %}
+
+                    {% set next_round = namespace(found=none) %}
+
+                    {% for round in configured_rounds %}
+
+                        {% set round_found = namespace(value=false) %}
+
+                        {% for interview in application.interviews %}
+                            {% if interview.round_number == round.round_number and interview.status != 'Cancelled' %}
+                                {% set round_found.value = true %}
+                            {% endif %}
+                        {% endfor %}
+
+                        {% if not round_found.value and next_round.found is none %}
+                            {% set next_round.found = round %}
+                        {% endif %}
+
+                    {% endfor %}
+
+                    {% if next_round.found is none %}
+                        {% set scheduling.can_schedule = false %}
+                    {% endif %}
+
+                {% endif %}
+
+                {% if scheduling.can_schedule and not scheduling.has_active %}
+
+                    <div class="mt-4">
+
+                        <a
+                            href="{{ url_for('recruiter.schedule_interview', application_id=application.id) }}"
+                            class="btn btn-primary"
+                        >
+
+                            {% if application.interviews %}
+                                Schedule Next Round
+                            {% else %}
+                                Schedule First Interview
+                            {% endif %}
+
+                        </a>
+
+                    </div>
+
+                {% elif scheduling.has_active %}
+
+                    <div class="alert alert-info mt-3">
+                        An interview is already scheduled. Complete the current round before scheduling another round.
+                    </div>
+
+                {% endif %}
+
+            {% endif %}
+
+            <hr class="my-4">
+
+            <!-- FINAL RECRUITMENT DECISION -->
+
+            <h5 class="fw-bold mb-2">Final Recruitment Decision</h5>
+
+            <p class="text-muted">
+                Record the final outcome after completing all configured interview rounds.
+            </p>
+
+            {% if application.status == 'Selected' %}
+
+                <div class="alert alert-success">
+                    <strong>Candidate Selected!</strong>
+                    The candidate has successfully cleared the recruitment process.
+                </div>
+
+            {% elif application.status == 'Rejected' %}
+
+                <div class="alert alert-danger">
+                    <strong>Candidate Rejected.</strong>
+                    The final rejection decision has been recorded.
+                </div>
+
+            {% elif application.status == 'Not Shortlisted' %}
+
+                <div class="alert alert-warning">
+                    Candidate was not shortlisted during initial screening.
+                </div>
+
+            {% elif application.status == 'Hired' %}
+
+                <div class="alert alert-success">
+                    Candidate has accepted the offer and is marked as hired.
+                </div>
+
+            {% else %}
+
+                {% set all_rounds_passed = namespace(value=true) %}
+
+                {% if configured_rounds %}
+
+                    {% for round in configured_rounds %}
+
+                        {% set found = namespace(value=none) %}
+
+                        {% for interview in application.interviews %}
+                            {% if interview.round_number == round.round_number %}
+                                {% set found.value = interview %}
+                            {% endif %}
+                        {% endfor %}
+
+                        {% if not found.value
+                            or found.value.status != 'Completed'
+                            or not found.value.feedback
+                            or found.value.feedback.decision != 'Passed' %}
+
+                            {% set all_rounds_passed.value = false %}
+
+                        {% endif %}
+
+                    {% endfor %}
+
+                {% else %}
+
+                    {% if not application.interviews %}
+
+                        {% set all_rounds_passed.value = false %}
+
+                    {% else %}
+
+                        {% for interview in application.interviews %}
+
+                            {% if interview.status != 'Completed'
+                                or not interview.feedback
+                                or interview.feedback.decision != 'Passed' %}
+
+                                {% set all_rounds_passed.value = false %}
+
+                            {% endif %}
+
+                        {% endfor %}
+
+                    {% endif %}
+
+                {% endif %}
+
+                {% if all_rounds_passed.value and application.status != 'Offer Released' %}
+
+                    <form
+                        method="POST"
+                        action="{{ url_for('recruiter.final_decision', application_id=application.id) }}"
+                    >
+
+                        <div class="mb-3">
+
+                            <label class="form-label fw-semibold">
+                                Final Decision
+                            </label>
+
+                            <select
+                                name="decision"
+                                class="form-select"
+                                required
+                            >
+
+                                <option value="" disabled selected>
+                                    Select final decision
+                                </option>
+
+                                <option value="Selected">Selected</option>
+                                <option value="Rejected">Rejected</option>
+
+                            </select>
+
+                        </div>
+
+                        <button type="submit" class="btn btn-success">
+                            Submit Final Decision
+                        </button>
+
+                    </form>
+
+                {% elif application.status == 'Offer Released' %}
+
+                    <div class="alert alert-info">
+                        A job offer has already been released to this candidate.
+                    </div>
+
+                {% else %}
+
+                    <p class="text-muted">
+                        Final decision will be available after all configured interview rounds are completed and passed.
+                    </p>
+
+                {% endif %}
+
+            {% endif %}
+
+            <hr class="my-4">
+
+            <!-- JOB OFFER MANAGEMENT -->
+
+            <h5 class="fw-bold mb-2">Job Offer Management</h5>
+
+            <p class="text-muted">
+                Create and track the employment offer for the selected candidate.
+            </p>
+
+            {% if offer %}
+
+                <div class="border rounded p-3">
+
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+
+                        <h6 class="fw-bold mb-0">
+                            Offer #{{ offer.id }}
+                        </h6>
+
+                        {% if offer.status == 'Accepted' %}
+                            <span class="badge bg-success">Accepted</span>
+
+                        {% elif offer.status == 'Rejected' %}
+                            <span class="badge bg-danger">Rejected</span>
+
+                        {% elif offer.status == 'Expired' %}
+                            <span class="badge bg-secondary">Expired</span>
+
+                        {% elif offer.status == 'Pending' %}
+                            <span class="badge bg-warning text-dark">Pending</span>
+
+                        {% elif offer.status == 'Cancelled' %}
+                            <span class="badge bg-secondary">Cancelled</span>
+
+                        {% else %}
+                            <span class="badge bg-secondary">{{ offer.status }}</span>
+                        {% endif %}
+
+                    </div>
+
+                    <div class="detail-grid mt-3">
+
+                        <div>
+                            <small>Designation</small>
+                            <strong>{{ offer.designation }}</strong>
+                        </div>
+
+                        <div>
+                            <small>Offered Salary / CTC</small>
+                            <strong>{{ offer.offered_salary }}</strong>
+                        </div>
+
+                        <div>
+                            <small>Joining Date</small>
+                            <strong>
+                                {{ offer.joining_date.strftime('%d %b %Y') if offer.joining_date else '-' }}
+                            </strong>
+                        </div>
+
+                        <div>
+                            <small>Offer Expiry Date</small>
+                            <strong>
+                                {{ offer.expiry_date.strftime('%d %b %Y') if offer.expiry_date else '-' }}
+                            </strong>
+                        </div>
+
+                    </div>
+
+                    <a
+                        href="{{ url_for('recruiter.offer_details', offer_id=offer.id) }}"
+                        class="btn btn-outline-primary btn-sm mt-3"
+                    >
+                        View Offer Details
+                    </a>
+
+                </div>
+
+            {% elif application.status == 'Selected' %}
+
+                <div class="alert alert-success">
+                    Candidate is selected. You can now create a job offer.
+                </div>
+
+                <a
+                    href="{{ url_for('recruiter.create_offer', application_id=application.id) }}"
+                    class="btn btn-primary"
+                >
+                    Create Job Offer
+                </a>
+
+            {% else %}
+
+                <p class="text-muted mb-0">
+                    Job offer creation will be available after the candidate is selected.
+                </p>
+
+            {% endif %}
+
+        </div>
+
+        <!-- BACK BUTTON -->
+
+        <a
+            href="{{ url_for('recruiter.applications') }}"
+            class="btn btn-light mt-3"
+        >
+            Back to Applications
+        </a>
+
+    </div>
+</div>
+
+{% endblock %}

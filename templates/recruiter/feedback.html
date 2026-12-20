@@ -1,0 +1,313 @@
+
+{% extends "base.html" %}
+
+{% block title %}Interview Feedback | InterviewFlow{% endblock %}
+
+{% block content %}
+
+<div class="container py-5">
+
+    <div class="form-page">
+
+        <span class="section-label">INTERVIEW EVALUATION</span>
+
+        <h2 class="fw-bold mt-2">
+            Round Evaluation & Feedback
+        </h2>
+
+        <p class="text-muted">
+            Interview ID: #{{ interview.id }}
+            | Application ID: #{{ interview.application_id }}
+        </p>
+
+        <!-- CANDIDATE INFORMATION -->
+
+        <div class="data-card p-4 mb-4">
+
+            <h5 class="fw-bold mb-3">
+                Candidate Information
+            </h5>
+
+            <div class="row g-3">
+
+                <div class="col-md-6">
+
+                    <small class="text-muted">
+                        Candidate Name
+                    </small>
+
+                    <p class="fw-semibold mb-0">
+                        {{ interview.application.candidate.name }}
+                    </p>
+
+                </div>
+
+                <div class="col-md-6">
+
+                    <small class="text-muted">
+                        Job Position
+                    </small>
+
+                    <p class="fw-semibold mb-0">
+                        {{ interview.application.job.title }}
+                    </p>
+
+                </div>
+
+                <div class="col-md-6">
+
+                    <small class="text-muted">
+                        Company
+                    </small>
+
+                    <p class="fw-semibold mb-0">
+                        {{ interview.application.job.company }}
+                    </p>
+
+                </div>
+
+                <div class="col-md-6">
+
+                    <small class="text-muted">
+                        Application Status
+                    </small>
+
+                    <p class="fw-semibold mb-0">
+                        {{ interview.application.status }}
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- ROUND INFORMATION -->
+
+        <div class="data-card p-4 mb-4">
+
+            <h5 class="fw-bold mb-3">
+                Interview Round Information
+            </h5>
+
+            <div class="row g-3">
+
+                <div class="col-md-6">
+
+                    <small class="text-muted">
+                        Round Number
+                    </small>
+
+                    <p class="fw-semibold mb-0">
+                        Round {{ interview.round_number }}
+                    </p>
+
+                </div>
+
+                <div class="col-md-6">
+
+                    <small class="text-muted">
+                        Round Name
+                    </small>
+
+                    <p class="fw-semibold mb-0">
+                        {{ interview.round_name }}
+                    </p>
+
+                </div>
+
+                <div class="col-md-6">
+
+                    <small class="text-muted">
+                        Interview Date
+                    </small>
+
+                    <p class="fw-semibold mb-0">
+                        {{ interview.interview_date.strftime('%d %b %Y, %I:%M %p') }}
+                    </p>
+
+                </div>
+
+                <div class="col-md-6">
+
+                    <small class="text-muted">
+                        Interview Mode
+                    </small>
+
+                    <p class="fw-semibold mb-0">
+                        {{ interview.interview_mode or '-' }}
+                    </p>
+
+                </div>
+
+                <div class="col-md-6">
+
+                    <small class="text-muted">
+                        Interview Status
+                    </small>
+
+                    <p class="fw-semibold mb-0">
+                        <span class="badge bg-success">
+                            {{ interview.status }}
+                        </span>
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- FEEDBACK FORM -->
+
+        <form method="POST" class="form-card">
+
+            <h5 class="fw-bold mb-4">
+
+                {% if feedback %}
+                    Update Round Feedback
+                {% else %}
+                    Submit Round Evaluation
+                {% endif %}
+
+            </h5>
+
+            <!-- RATING -->
+
+            <div class="mb-3">
+
+                <label for="rating" class="form-label fw-semibold">
+                    Candidate Rating
+                </label>
+
+                <select
+                    id="rating"
+                    name="rating"
+                    class="form-select"
+                    required
+                >
+
+                    <option value="">
+                        Select rating
+                    </option>
+
+                    {% for value in range(1, 6) %}
+
+                        <option
+                            value="{{ value }}"
+                            {% if feedback and feedback.rating == value %}selected{% endif %}
+                        >
+                            {{ value }} / 5
+                        </option>
+
+                    {% endfor %}
+
+                </select>
+
+                <small class="text-muted">
+                    Evaluate the candidate's performance in this interview round.
+                </small>
+
+            </div>
+
+            <!-- COMMENTS -->
+
+            <div class="mb-3">
+
+                <label for="comments" class="form-label fw-semibold">
+                    Interview Comments
+                </label>
+
+                <textarea
+                    id="comments"
+                    name="comments"
+                    class="form-control"
+                    rows="5"
+                    maxlength="5000"
+                    placeholder="Enter technical knowledge, communication skills, strengths and areas for improvement..."
+                    required
+                >{{ feedback.comments if feedback else '' }}</textarea>
+
+            </div>
+
+            <!-- ROUND DECISION -->
+
+            <div class="mb-4">
+
+                <label for="decision" class="form-label fw-semibold">
+                    Round Decision
+                </label>
+
+                <select
+                    id="decision"
+                    name="decision"
+                    class="form-select"
+                    required
+                >
+
+                    <option value="">
+                        Select round decision
+                    </option>
+
+                    <option
+                        value="Passed"
+                        {% if feedback and feedback.decision == 'Passed' %}selected{% endif %}
+                    >
+                        Passed - Proceed to Next Round
+                    </option>
+
+                    <option
+                        value="Failed"
+                        {% if feedback and feedback.decision == 'Failed' %}selected{% endif %}
+                    >
+                        Failed - Reject Candidate
+                    </option>
+
+                    <option
+                        value="On Hold"
+                        {% if feedback and feedback.decision == 'On Hold' %}selected{% endif %}
+                    >
+                        On Hold - Decision Pending
+                    </option>
+
+                </select>
+
+                <small class="text-muted">
+                    Passed candidates can proceed to the next interview round.
+                </small>
+
+            </div>
+
+            <!-- BUTTONS -->
+
+            <div class="d-flex gap-2 flex-wrap">
+
+                <button
+                    type="submit"
+                    class="btn btn-primary px-4"
+                >
+
+                    {% if feedback %}
+                        Update Feedback
+                    {% else %}
+                        Save Round Feedback
+                    {% endif %}
+
+                </button>
+
+                <a
+                    href="{{ url_for('recruiter.application_details', application_id=interview.application_id) }}"
+                    class="btn btn-light px-4"
+                >
+                    Back to Application
+                </a>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+{% endblock %}

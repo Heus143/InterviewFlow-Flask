@@ -1,0 +1,172 @@
+
+{% extends "base.html" %}
+
+{% block title %}My Jobs | InterviewFlow{% endblock %}
+
+{% block content %}
+
+<div class="container py-5">
+
+    <div class="dashboard-heading">
+        <div>
+            <span class="section-label">RECRUITER PANEL</span>
+            <h2>My Job Postings</h2>
+            <p>Manage and track all your published positions.</p>
+        </div>
+
+        <a href="{{ url_for('recruiter.add_job') }}"
+           class="btn btn-primary">
+            + Add Job
+        </a>
+    </div>
+
+    <div class="data-card mt-4">
+
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 p-3">
+            <h5 class="mb-0">All Job Postings</h5>
+            <span class="text-muted small">
+                Total Jobs: {{ jobs|length }}
+            </span>
+        </div>
+
+        <div class="table-responsive">
+
+            <table class="table align-middle mb-0">
+
+                <thead>
+                    <tr>
+                        <th>Job Title</th>
+                        <th>Company</th>
+                        <th>Location</th>
+                        <th>Job Type</th>
+                        <th>Applications</th>
+                        <th>Vacancies</th>
+                        <th>Filled</th>
+                        <th>Remaining</th>
+                        <th>Deadline</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for job in jobs %}
+
+                    {% set filled = job.applications
+                        |selectattr('status', 'equalto', 'Selected')
+                        |list|length %}
+
+                    {% set total = job.vacancies or 1 %}
+                    {% set remaining = [total - filled, 0]|max %}
+
+                    <tr>
+
+                        <td>
+                            <strong>{{ job.title }}</strong>
+                        </td>
+
+                        <td>{{ job.company }}</td>
+
+                        <td>{{ job.location or '-' }}</td>
+
+                        <td>{{ job.job_type or '-' }}</td>
+
+                        <td>
+                            <span class="badge bg-light text-dark">
+                                {{ job.applications|length }}
+                            </span>
+                        </td>
+
+                        <td>
+                            <span class="badge bg-primary">
+                                {{ total }}
+                            </span>
+                        </td>
+
+                        <td>
+                            <span class="badge bg-success">
+                                {{ filled }}
+                            </span>
+                        </td>
+
+                        <td>
+                            {% if remaining > 0 %}
+                                <span class="badge bg-info text-dark">
+                                    {{ remaining }}
+                                </span>
+                            {% else %}
+                                <span class="badge bg-secondary">
+                                    0
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {{ job.deadline.strftime('%d %b %Y') if job.deadline else 'Not set' }}
+                        </td>
+
+                        <td>
+                            {% if job.is_active %}
+                                <span class="badge bg-success">Active</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Inactive</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <div class="d-flex gap-2">
+
+                                <a href="{{ url_for('recruiter.edit_job', job_id=job.id) }}"
+                                   class="btn btn-sm btn-outline-primary">
+                                    Edit
+                                </a>
+
+                                <form
+                                    method="POST"
+                                    class="delete-form"
+                                    action="{{ url_for('recruiter.delete_job', job_id=job.id) }}"
+                                >
+                                    <button type="submit"
+                                            class="btn btn-sm btn-outline-danger">
+                                        Delete
+                                    </button>
+                                </form>
+
+                            </div>
+                        </td>
+
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+                        <td colspan="11" class="text-center py-5">
+
+                            <h5>No Jobs Posted Yet</h5>
+
+                            <p class="text-muted mb-3">
+                                Start by creating your first job posting.
+                            </p>
+
+                            <a href="{{ url_for('recruiter.add_job') }}"
+                               class="btn btn-primary">
+                                Add Your First Job
+                            </a>
+
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

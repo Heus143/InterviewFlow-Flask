@@ -1,0 +1,420 @@
+
+{% extends "base.html" %}
+
+{% block title %}Edit Job | InterviewFlow{% endblock %}
+
+{% block content %}
+
+<div class="container py-5">
+
+    <div class="form-page">
+
+        <span class="section-label">RECRUITER PANEL</span>
+
+        <h2 class="fw-bold mt-2">Edit Job Posting</h2>
+
+        <p class="text-muted">
+            Update the job details and save your changes.
+        </p>
+
+        <form method="POST" class="form-card mt-4">
+
+            <!-- JOB INFORMATION -->
+
+            <h5 class="fw-bold mb-4">Job Information</h5>
+
+            <div class="row g-3">
+
+                <div class="col-md-6">
+                    <label for="title" class="form-label">
+                        Job Title *
+                    </label>
+
+                    <input
+                        type="text"
+                        id="title"
+                        name="title"
+                        class="form-control"
+                        value="{{ job.title }}"
+                        placeholder="Enter job title"
+                        maxlength="150"
+                        required
+                    >
+                </div>
+
+                <div class="col-md-6">
+                    <label for="company" class="form-label">
+                        Company *
+                    </label>
+
+                    <input
+                        type="text"
+                        id="company"
+                        name="company"
+                        class="form-control"
+                        value="{{ job.company }}"
+                        placeholder="Enter company name"
+                        maxlength="150"
+                        required
+                    >
+                </div>
+
+                <div class="col-md-6">
+                    <label for="location" class="form-label">
+                        Location
+                    </label>
+
+                    <input
+                        type="text"
+                        id="location"
+                        name="location"
+                        class="form-control"
+                        value="{{ job.location or '' }}"
+                        placeholder="e.g. Hyderabad, Bengaluru"
+                        maxlength="150"
+                    >
+                </div>
+
+                <div class="col-md-6">
+                    <label for="job_type" class="form-label">
+                        Job Type
+                    </label>
+
+                    <select
+                        id="job_type"
+                        name="job_type"
+                        class="form-select"
+                    >
+                        <option value="">Select job type</option>
+
+                        {% for option in ['Full Time', 'Part Time', 'Internship', 'Contract', 'Remote'] %}
+
+                        <option
+                            value="{{ option }}"
+                            {% if job.job_type == option %}selected{% endif %}
+                        >
+                            {{ option }}
+                        </option>
+
+                        {% endfor %}
+
+                    </select>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="salary" class="form-label">
+                        Salary
+                    </label>
+
+                    <input
+                        type="text"
+                        id="salary"
+                        name="salary"
+                        class="form-control"
+                        value="{{ job.salary or '' }}"
+                        placeholder="e.g. 3-5 LPA"
+                        maxlength="100"
+                    >
+                </div>
+
+                <div class="col-md-6">
+                    <label for="vacancies" class="form-label">
+                        Number of Vacancies *
+                    </label>
+
+                    <input
+                        type="number"
+                        id="vacancies"
+                        name="vacancies"
+                        class="form-control"
+                        value="{{ job.vacancies or 1 }}"
+                        placeholder="Enter number of vacancies"
+                        min="1"
+                        max="10000"
+                        required
+                    >
+
+                    <small class="text-muted">
+                        Update the total number of candidates you want to hire.
+                    </small>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="deadline" class="form-label">
+                        Application Deadline
+                    </label>
+
+                    <input
+                        type="date"
+                        id="deadline"
+                        name="deadline"
+                        class="form-control"
+                        value="{{ job.deadline.isoformat() if job.deadline else '' }}"
+                    >
+                </div>
+
+                <div class="col-12">
+                    <label for="skills" class="form-label">
+                        Required Skills
+                    </label>
+
+                    <input
+                        type="text"
+                        id="skills"
+                        name="skills"
+                        class="form-control"
+                        value="{{ job.skills or '' }}"
+                        placeholder="Python, Flask, SQL, HTML, CSS..."
+                    >
+                </div>
+
+                <div class="col-12">
+                    <label for="description" class="form-label">
+                        Job Description *
+                    </label>
+
+                    <textarea
+                        id="description"
+                        name="description"
+                        class="form-control"
+                        rows="7"
+                        placeholder="Enter job responsibilities and requirements..."
+                        required
+                    >{{ job.description }}</textarea>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="is_active" class="form-label">
+                        Job Status
+                    </label>
+
+                    <select
+                        id="is_active"
+                        name="is_active"
+                        class="form-select"
+                    >
+                        <option
+                            value="true"
+                            {% if job.is_active %}selected{% endif %}
+                        >
+                            Active
+                        </option>
+
+                        <option
+                            value="false"
+                            {% if not job.is_active %}selected{% endif %}
+                        >
+                            Inactive
+                        </option>
+                    </select>
+                </div>
+
+            </div>
+
+            <hr class="my-4">
+
+            <!-- INTERVIEW PROCESS CONFIGURATION -->
+
+            <h5 class="fw-bold mb-1">
+                Interview Process Configuration
+            </h5>
+
+            <p class="text-muted small mb-3">
+                Manage the interview rounds configured for this job.
+            </p>
+
+            <div class="mb-3">
+
+                <label for="round_count" class="form-label">
+                    Number of Interview Rounds
+                </label>
+
+                <select
+                    id="round_count"
+                    name="round_count"
+                    class="form-select"
+                >
+                    {% for count in range(0, 11) %}
+
+                    <option
+                        value="{{ count }}"
+                        {% if configured_rounds|length == count %}selected{% endif %}
+                    >
+                        {% if count == 0 %}
+                            No rounds configured
+                        {% else %}
+                            {{ count }} Round{% if count > 1 %}s{% endif %}
+                        {% endif %}
+                    </option>
+
+                    {% endfor %}
+                </select>
+
+                <small class="text-muted">
+                    Maximum 10 interview rounds.
+                </small>
+
+            </div>
+
+            <div id="roundFields" class="d-flex flex-column gap-3"></div>
+
+            {% set has_interviews = namespace(value=false) %}
+
+            {% for application in job.applications %}
+                {% if application.interviews %}
+                    {% set has_interviews.value = true %}
+                {% endif %}
+            {% endfor %}
+
+            {% if has_interviews.value %}
+
+            <div class="alert alert-warning mt-3 mb-0">
+                <strong>Interview rounds are locked.</strong>
+                Interviews have already started for this job.
+                The existing round configuration must remain unchanged.
+            </div>
+
+            {% else %}
+
+            <div class="alert alert-info mt-3 mb-0">
+                <strong>Note:</strong>
+                Candidates must pass each configured round to proceed
+                to the next round. You can update the round configuration
+                until interviews have started.
+            </div>
+
+            {% endif %}
+
+            <!-- BUTTONS -->
+
+            <div class="mt-4 d-flex gap-2 flex-wrap">
+
+                <button
+                    type="submit"
+                    class="btn btn-primary px-4"
+                >
+                    Save Changes
+                </button>
+
+                <a
+                    href="{{ url_for('recruiter.jobs') }}"
+                    class="btn btn-light px-4"
+                >
+                    Cancel
+                </a>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+
+<!-- INTERVIEW ROUND SCRIPT -->
+
+<script>
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const roundCount = document.getElementById("round_count");
+    const roundFields = document.getElementById("roundFields");
+
+    const existingRounds = {{ configured_rounds | map(attribute='round_name') | list | tojson }};
+
+    const existingDescriptions = {{ configured_rounds | map(attribute='description') | list | tojson }};
+
+    const hasInterviews = {{ 'true' if has_interviews.value else 'false' }};
+
+    const defaultRoundNames = {
+        1: "Aptitude Round",
+        2: "Technical Round",
+        3: "Managerial Round",
+        4: "HR Round",
+        5: "Final Technical Round",
+        6: "Coding Round",
+        7: "Communication Round",
+        8: "Practical Round",
+        9: "Director Round",
+        10: "Final HR Round"
+    };
+
+    function generateRoundFields() {
+
+        const count = parseInt(roundCount.value, 10);
+
+        roundFields.innerHTML = "";
+
+        for (let i = 1; i <= count; i++) {
+
+            const card = document.createElement("div");
+
+            card.className = "border rounded-3 p-3";
+
+            const heading = document.createElement("h6");
+
+            heading.className = "fw-bold mb-3";
+
+            heading.textContent = "Round " + i;
+
+            const nameLabel = document.createElement("label");
+
+            nameLabel.className = "form-label";
+
+            nameLabel.textContent = "Round Name *";
+
+            const nameInput = document.createElement("input");
+
+            nameInput.type = "text";
+            nameInput.name = "round_name_" + i;
+            nameInput.className = "form-control mb-3";
+            nameInput.placeholder = "Enter round name";
+            nameInput.maxLength = 100;
+            nameInput.required = true;
+
+            nameInput.value =
+                existingRounds[i - 1] || defaultRoundNames[i];
+
+            const descriptionLabel = document.createElement("label");
+
+            descriptionLabel.className = "form-label";
+
+            descriptionLabel.textContent = "Round Description";
+
+            const descriptionInput = document.createElement("textarea");
+
+            descriptionInput.name = "round_description_" + i;
+            descriptionInput.className = "form-control";
+            descriptionInput.rows = 2;
+            descriptionInput.placeholder =
+                "Describe the interview round (optional)";
+
+            descriptionInput.value =
+                existingDescriptions[i - 1] || "";
+
+            if (hasInterviews) {
+                nameInput.readOnly = true;
+                descriptionInput.readOnly = true;
+                roundCount.disabled = true;
+            }
+
+            card.appendChild(heading);
+            card.appendChild(nameLabel);
+            card.appendChild(nameInput);
+            card.appendChild(descriptionLabel);
+            card.appendChild(descriptionInput);
+
+            roundFields.appendChild(card);
+        }
+    }
+
+    roundCount.addEventListener("change", generateRoundFields);
+
+    generateRoundFields();
+
+});
+
+</script>
+
+{% endblock %}

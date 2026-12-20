@@ -1,0 +1,197 @@
+
+{% extends "base.html" %}
+
+{% block title %}{{ job.title }} | InterviewFlow{% endblock %}
+
+{% block content %}
+
+<div class="container py-5">
+
+    <div class="form-page">
+
+        <!-- Back Navigation -->
+        <a href="{{ url_for('candidate.jobs') }}"
+           class="small-link">
+            &larr; Back to Jobs
+        </a>
+
+        <!-- Job Details Card -->
+        <div class="data-card p-4 p-md-5 mt-4">
+
+            <!-- Job Header -->
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+
+                <div>
+
+                    <span class="section-label">
+                        {{ job.job_type or 'JOB OPENING' }}
+                    </span>
+
+                    <h2 class="fw-bold mt-2">
+                        {{ job.title }}
+                    </h2>
+
+                    <h5 class="text-primary">
+                        {{ job.company }}
+                    </h5>
+
+                </div>
+
+                <div class="job-icon">
+                    JOB
+                </div>
+
+            </div>
+
+            <!-- Job Meta -->
+            <div class="job-meta mt-4">
+
+                <span>
+                    <strong>Location:</strong>
+                    {{ job.location or 'Not specified' }}
+                </span>
+
+                <span>
+                    <strong>Salary:</strong>
+                    {{ job.salary or 'Not disclosed' }}
+                </span>
+
+                <span>
+                    <strong>Deadline:</strong>
+                    {{ job.deadline.strftime('%d %b %Y') if job.deadline else 'Not specified' }}
+                </span>
+
+            </div>
+
+            <hr class="my-4">
+
+            <!-- Job Description -->
+            <div>
+
+                <h5 class="fw-bold mb-3">
+                    Job Description
+                </h5>
+
+                <p class="description-text">
+                    {{ job.description }}
+                </p>
+
+            </div>
+
+            <!-- Required Skills -->
+            <div class="mt-4">
+
+                <h5 class="fw-bold mb-3">
+                    Required Skills
+                </h5>
+
+                <p class="description-text">
+                    {{ job.skills or 'Not specified' }}
+                </p>
+
+            </div>
+
+            <hr class="my-4">
+
+            <!-- Application Section -->
+            <div>
+
+                {% if application %}
+
+                    <h5 class="fw-bold mb-3">
+                        Application Status
+                    </h5>
+
+                    <div class="alert alert-info">
+
+                        <strong>You have already applied for this position.</strong>
+
+                        <p class="mb-0 mt-2">
+                            Current Status:
+                            <strong>{{ application.status }}</strong>
+                        </p>
+
+                    </div>
+
+                    <a href="{{ url_for('candidate.applications') }}"
+                       class="btn btn-outline-primary">
+                        View My Applications
+                    </a>
+
+                {% elif job.deadline and job.deadline < today %}
+
+                    <div class="alert alert-warning">
+
+                        <h6 class="fw-bold">
+                            Application Deadline Expired
+                        </h6>
+
+                        <p class="mb-0">
+                            The application deadline for this position has passed.
+                            Applications are no longer being accepted.
+                        </p>
+
+                    </div>
+
+                {% elif not job.is_active %}
+
+                    <div class="alert alert-secondary">
+                        This job posting is currently inactive.
+                    </div>
+
+                {% else %}
+
+                    <h5 class="fw-bold">
+                        Apply for this Position
+                    </h5>
+
+                    <p class="text-muted">
+                        Upload your latest resume to submit your application.
+                    </p>
+
+                    <form
+                        method="POST"
+                        enctype="multipart/form-data"
+                        action="{{ url_for('candidate.apply', job_id=job.id) }}"
+                        class="mt-3"
+                    >
+
+                        <div class="mb-3">
+
+                            <label for="resume" class="form-label">
+                                Upload Resume *
+                            </label>
+
+                            <input
+                                type="file"
+                                id="resume"
+                                name="resume"
+                                class="form-control resume-input"
+                                accept=".pdf,application/pdf"
+                                required
+                            >
+
+                            <small class="text-muted">
+                                Only PDF files are allowed. Maximum file size: 5 MB.
+                            </small>
+
+                        </div>
+
+                        <button type="submit"
+                                class="btn btn-primary px-4">
+                            Submit Application
+                        </button>
+
+                    </form>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

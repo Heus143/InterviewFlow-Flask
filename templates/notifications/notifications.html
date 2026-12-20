@@ -1,0 +1,169 @@
+
+{% extends "base.html" %}
+
+{% block title %}Notifications | InterviewFlow{% endblock %}
+
+{% block content %}
+
+<div class="container py-5">
+
+    <!-- PAGE HEADING -->
+
+    <div class="dashboard-heading">
+
+        <div>
+            <span class="section-label">UPDATES CENTER</span>
+
+            <h2 class="fw-bold mt-2">Notifications</h2>
+
+            <p class="text-muted">
+                Stay updated on your recruitment activities.
+            </p>
+        </div>
+
+        {% if unread_count > 0 %}
+
+            <form
+                method="POST"
+                action="{{ url_for('notifications.mark_all_read') }}"
+            >
+
+                <button type="submit" class="btn btn-outline-primary">
+                    Mark All as Read
+                </button>
+
+            </form>
+
+        {% endif %}
+
+    </div>
+
+    <!-- NOTIFICATION STATISTICS -->
+
+    <div class="row g-3 mt-3 mb-4">
+
+        <div class="col-md-6">
+
+            <div class="stat-card">
+                <p>Total Notifications</p>
+                <h3>{{ notifications|length }}</h3>
+            </div>
+
+        </div>
+
+        <div class="col-md-6">
+
+            <div class="stat-card">
+                <p>Unread Notifications</p>
+                <h3>{{ unread_count }}</h3>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- NOTIFICATIONS LIST -->
+
+    <div class="data-card mt-4">
+
+        <div class="data-card-heading">
+
+            <h5>Recent Updates</h5>
+
+            <span class="text-muted small">
+                {{ unread_count }} Unread
+            </span>
+
+        </div>
+
+        {% for notification in notifications %}
+
+            <div class="notification-item {% if not notification.is_read %}notification-unread{% endif %}">
+
+                <!-- NOTIFICATION ICON -->
+
+                <div class="notification-icon">
+
+                    {% if notification.is_read %}
+
+                        <span>&#10003;</span>
+
+                    {% else %}
+
+                        <span>!</span>
+
+                    {% endif %}
+
+                </div>
+
+                <!-- NOTIFICATION CONTENT -->
+
+                <div class="flex-grow-1">
+
+                    <p class="mb-1 {% if not notification.is_read %}fw-semibold{% endif %}">
+                        {{ notification.message }}
+                    </p>
+
+                    <small class="text-muted">
+                        {{ notification.created_at.strftime('%d %b %Y, %I:%M %p') if notification.created_at else '-' }}
+                    </small>
+
+                </div>
+
+                <!-- NOTIFICATION STATUS -->
+
+                <div>
+
+                    {% if not notification.is_read %}
+
+                        <form
+                            method="POST"
+                            action="{{ url_for('notifications.mark_read', notification_id=notification.id) }}"
+                        >
+
+                            <button
+                                type="submit"
+                                class="btn btn-sm btn-outline-primary"
+                            >
+                                Mark Read
+                            </button>
+
+                        </form>
+
+                    {% else %}
+
+                        <span class="badge bg-light text-success">
+                            Read
+                        </span>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+        {% else %}
+
+            <!-- EMPTY STATE -->
+
+            <div class="empty-state text-center py-5">
+
+                <div class="mb-3">
+                    <span class="notification-icon">&#10003;</span>
+                </div>
+
+                <h5>No Notifications</h5>
+
+                <p class="text-muted">
+                    You are all caught up! New updates will appear here.
+                </p>
+
+            </div>
+
+        {% endfor %}
+
+    </div>
+
+</div>
+
+{% endblock %}
