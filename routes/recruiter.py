@@ -11,9 +11,10 @@ from flask import (
     render_template,
     request,
     send_from_directory,
-    url_for
+    url_for,
 )
 from flask_login import current_user
+
 from models import (
     db,
     User,
@@ -23,7 +24,7 @@ from models import (
     Interview,
     Feedback,
     JobOffer,
-    Notification
+    Notification,
 )
 from routes.auth import role_required
 
@@ -31,7 +32,7 @@ from routes.auth import role_required
 recruiter = Blueprint(
     "recruiter",
     __name__,
-    url_prefix="/recruiter"
+    url_prefix="/recruiter",
 )
 
 
@@ -45,7 +46,7 @@ def get_recruiter_application(application_id):
         .join(Job)
         .filter(
             Application.id == application_id,
-            Job.recruiter_id == current_user.id
+            Job.recruiter_id == current_user.id,
         )
         .first_or_404()
     )
@@ -58,7 +59,7 @@ def get_recruiter_interview(interview_id):
         .join(Job)
         .filter(
             Interview.id == interview_id,
-            Job.recruiter_id == current_user.id
+            Job.recruiter_id == current_user.id,
         )
         .first_or_404()
     )
@@ -71,7 +72,7 @@ def get_recruiter_offer(offer_id):
         .join(Job)
         .filter(
             JobOffer.id == offer_id,
-            Job.recruiter_id == current_user.id
+            Job.recruiter_id == current_user.id,
         )
         .first_or_404()
     )
@@ -81,7 +82,7 @@ def notify_candidate(user_id, message):
     db.session.add(
         Notification(
             user_id=user_id,
-            message=message
+            message=message,
         )
     )
 
@@ -117,8 +118,19 @@ def get_next_round_number(application_id):
     return number
 
 
-def save_job_rounds(job, form):
+def get_upload_folder():
+    folder = current_app.config["UPLOAD_FOLDER"]
+    os.makedirs(folder, exist_ok=True)
+    return folder
 
+
+def get_offer_upload_folder():
+    folder = current_app.config["OFFER_UPLOAD_FOLDER"]
+    os.makedirs(folder, exist_ok=True)
+    return folder
+
+
+def save_job_rounds(job, form):
     try:
         round_count = int(form.get("round_count", "0"))
     except (ValueError, TypeError):
@@ -130,7 +142,6 @@ def save_job_rounds(job, form):
     round_data = []
 
     for number in range(1, round_count + 1):
-
         name = form.get(
             f"round_name_{number}", ""
         ).strip()
@@ -147,7 +158,7 @@ def save_job_rounds(job, form):
         round_data.append({
             "round_number": number,
             "round_name": name,
-            "description": description
+            "description": description,
         })
 
     applications = Application.query.filter_by(
@@ -160,14 +171,13 @@ def save_job_rounds(job, form):
     )
 
     if has_interviews:
-
         existing = get_configured_rounds(job.id)
 
         old_data = [
             (
                 item.round_number,
                 item.round_name,
-                item.description or ""
+                item.description or "",
             )
             for item in existing
         ]
@@ -176,7 +186,7 @@ def save_job_rounds(job, form):
             (
                 item["round_number"],
                 item["round_name"],
-                item["description"]
+                item["description"],
             )
             for item in round_data
         ]
@@ -198,7 +208,7 @@ def save_job_rounds(job, form):
                 job_id=job.id,
                 round_number=item["round_number"],
                 round_name=item["round_name"],
-                description=item["description"]
+                description=item["description"],
             )
         )
 
@@ -207,49 +217,64 @@ def redirect_to_application(application):
     return redirect(
         url_for(
             "recruiter.application_details",
-            application_id=application.id
+            application_id=application.id,
         )
     )
 
 
-def save_offer_pdf(file):
-
+def validate_pdf_upload(file, label):
     if not file or not file.filename:
-        return None
+        raise ValueError(f"Please select a {label} PDF file.")
 
     if not file.filename.lower().endswith(".pdf"):
-        raise ValueError("Only PDF offer letters are allowed.")
-
-    if file.mimetype != "application/pdf":
-        raise ValueError("Invalid PDF file.")
+        raise ValueError(f"Only PDF {label} files are allowed.")
 
     max_size = current_app.config.get(
         "MAX_CONTENT_LENGTH",
-        5 * 1024 * 1024
+        5 * 1024 * 1024,
     )
 
-    file.stream.seek(0, os.SEEK_END)
-    file_size = file.stream.tell()
-    file.stream.seek(0)
+    try:
+        file.stream.seek(0, os.SEEK_END)
+        file_size = file.stream.tell()
+        file.stream.seek(0)
 
-    if file_size == 0:
-        raise ValueError("Offer letter file is empty.")
+        if file_size == 0:
+            raise ValueError(f"{label.capitalize()} PDF is empty.")
 
-    if file_size > max_size:
-        raise ValueError("Offer letter must be smaller than 5 MB.")
+        if file_size > max_size:
+            raise ValueError(
+                f"{label.capitalize()} PDF must be smaller than 5 MB."
+            )
 
-    folder = current_app.config["OFFER_UPLOAD_FOLDER"]
-    os.makedirs(folder, exist_ok=True)
+        signature = file.stream.read(5)
+        file.stream.seek(0)
 
+        if signature != b"%PDF-":
+            raise ValueError(f"Invalid {label} PDF file.")
+
+    except (OSError, AttributeError):
+        raise ValueError(f"Unable to read the {label} PDF file.")
+
+    return True
+
+
+def save_offer_pdf(file):
+    if not file or not file.filename:
+        return None
+
+    validate_pdf_upload(file, "offer letter")
+
+    folder = get_offer_upload_folder()
     filename = f"offer_{uuid.uuid4().hex}.pdf"
+    file_path = os.path.join(folder, filename)
 
-    file.save(os.path.join(folder, filename))
+    file.save(file_path)
 
     return filename
 
 
 def remove_offer_file(filename):
-
     if not filename:
         return
 
@@ -262,7 +287,35 @@ def remove_offer_file(filename):
     path = os.path.join(folder, safe_filename)
 
     if os.path.isfile(path):
-        os.remove(path)
+        try:
+            os.remove(path)
+        except OSError:
+            current_app.logger.exception(
+                "Unable to remove offer file: %s",
+                safe_filename,
+            )
+
+
+def remove_resume_file(filename):
+    if not filename:
+        return
+
+    folder = current_app.config.get("UPLOAD_FOLDER")
+
+    if not folder:
+        return
+
+    safe_filename = os.path.basename(filename)
+    path = os.path.join(folder, safe_filename)
+
+    if os.path.isfile(path):
+        try:
+            os.remove(path)
+        except OSError:
+            current_app.logger.exception(
+                "Unable to remove resume file: %s",
+                safe_filename,
+            )
 
 
 # =====================================================
@@ -283,7 +336,6 @@ def dashboard():
     job_ids = [job.id for job in jobs]
 
     if job_ids:
-
         applications = (
             Application.query
             .filter(Application.job_id.in_(job_ids))
@@ -310,14 +362,14 @@ def dashboard():
             .join(Application)
             .filter(
                 Application.job_id.in_(job_ids),
-                JobOffer.status == "Accepted"
+                JobOffer.status == "Accepted",
             )
             .count()
         )
 
         hired_candidates = Application.query.filter(
             Application.job_id.in_(job_ids),
-            Application.status == "Hired"
+            Application.status == "Hired",
         ).count()
 
     else:
@@ -341,7 +393,7 @@ def dashboard():
 
     remaining_vacancies = max(
         total_vacancies - filled_vacancies,
-        0
+        0,
     )
 
     shortlisted = sum(
@@ -362,7 +414,7 @@ def dashboard():
         remaining_vacancies=remaining_vacancies,
         total_offers=total_offers,
         accepted_offers=accepted_offers,
-        hired_candidates=hired_candidates
+        hired_candidates=hired_candidates,
     )
 
 
@@ -383,7 +435,7 @@ def jobs():
 
     return render_template(
         "recruiter/jobs.html",
-        jobs=job_list
+        jobs=job_list,
     )
 
 
@@ -396,7 +448,6 @@ def jobs():
 def add_job():
 
     if request.method == "POST":
-
         title = request.form.get("title", "").strip()
         company = request.form.get("company", "").strip()
         location = request.form.get("location", "").strip()
@@ -416,12 +467,11 @@ def add_job():
         if not all([title, company, description]):
             flash(
                 "Title, company and description are required.",
-                "danger"
+                "danger",
             )
-
             return render_template(
                 "recruiter/add_job.html",
-                today=date.today().isoformat()
+                today=date.today().isoformat(),
             )
 
         try:
@@ -433,12 +483,11 @@ def add_job():
         except (ValueError, TypeError):
             flash(
                 "Number of vacancies must be greater than 0.",
-                "danger"
+                "danger",
             )
-
             return render_template(
                 "recruiter/add_job.html",
-                today=date.today().isoformat()
+                today=date.today().isoformat(),
             )
 
         deadline = None
@@ -447,7 +496,7 @@ def add_job():
             try:
                 deadline = datetime.strptime(
                     deadline_text,
-                    "%Y-%m-%d"
+                    "%Y-%m-%d",
                 ).date()
 
                 if deadline < date.today():
@@ -457,10 +506,9 @@ def add_job():
 
             except ValueError as error:
                 flash(str(error), "danger")
-
                 return render_template(
                     "recruiter/add_job.html",
-                    today=date.today().isoformat()
+                    today=date.today().isoformat(),
                 )
 
         job = Job(
@@ -474,7 +522,7 @@ def add_job():
             description=description,
             skills=skills,
             deadline=deadline,
-            is_active=True
+            is_active=True,
         )
 
         try:
@@ -487,9 +535,8 @@ def add_job():
 
             flash(
                 "Job and interview process posted successfully.",
-                "success"
+                "success",
             )
-
             return redirect(url_for("recruiter.jobs"))
 
         except ValueError as error:
@@ -498,19 +545,17 @@ def add_job():
 
         except Exception:
             db.session.rollback()
-
             current_app.logger.exception(
                 "Error while creating job"
             )
-
             flash(
                 "Unable to post job. Please try again.",
-                "danger"
+                "danger",
             )
 
     return render_template(
         "recruiter/add_job.html",
-        today=date.today().isoformat()
+        today=date.today().isoformat(),
     )
 
 
@@ -518,19 +563,21 @@ def add_job():
 # 4. EDIT JOB
 # =====================================================
 
-@recruiter.route("/jobs/edit/<int:job_id>", methods=["GET", "POST"])
+@recruiter.route(
+    "/jobs/edit/<int:job_id>",
+    methods=["GET", "POST"],
+)
 @role_required("recruiter")
 def edit_job(job_id):
 
     job = Job.query.filter_by(
         id=job_id,
-        recruiter_id=current_user.id
+        recruiter_id=current_user.id,
     ).first_or_404()
 
     configured_rounds = get_configured_rounds(job.id)
 
     if request.method == "POST":
-
         title = request.form.get("title", "").strip()
         company = request.form.get("company", "").strip()
         location = request.form.get("location", "").strip()
@@ -541,7 +588,7 @@ def edit_job(job_id):
 
         vacancies_text = request.form.get(
             "vacancies",
-            str(job.vacancies or 1)
+            str(job.vacancies or 1),
         ).strip()
 
         deadline_text = request.form.get(
@@ -551,13 +598,12 @@ def edit_job(job_id):
         if not all([title, company, description]):
             flash(
                 "Title, company and description are required.",
-                "danger"
+                "danger",
             )
-
             return render_template(
                 "recruiter/edit_job.html",
                 job=job,
-                configured_rounds=configured_rounds
+                configured_rounds=configured_rounds,
             )
 
         try:
@@ -571,7 +617,7 @@ def edit_job(job_id):
             deadline = (
                 datetime.strptime(
                     deadline_text,
-                    "%Y-%m-%d"
+                    "%Y-%m-%d",
                 ).date()
                 if deadline_text else None
             )
@@ -598,11 +644,7 @@ def edit_job(job_id):
 
             db.session.commit()
 
-            flash(
-                "Job updated successfully.",
-                "success"
-            )
-
+            flash("Job updated successfully.", "success")
             return redirect(url_for("recruiter.jobs"))
 
         except ValueError as error:
@@ -611,20 +653,18 @@ def edit_job(job_id):
 
         except Exception:
             db.session.rollback()
-
             current_app.logger.exception(
                 "Error while updating job"
             )
-
             flash(
                 "Unable to update job.",
-                "danger"
+                "danger",
             )
 
     return render_template(
         "recruiter/edit_job.html",
         job=job,
-        configured_rounds=configured_rounds
+        configured_rounds=configured_rounds,
     )
 
 
@@ -632,14 +672,20 @@ def edit_job(job_id):
 # 5. DELETE JOB
 # =====================================================
 
-@recruiter.route("/jobs/delete/<int:job_id>", methods=["POST"])
+@recruiter.route(
+    "/jobs/delete/<int:job_id>",
+    methods=["POST"],
+)
 @role_required("recruiter")
 def delete_job(job_id):
 
     job = Job.query.filter_by(
         id=job_id,
-        recruiter_id=current_user.id
+        recruiter_id=current_user.id,
     ).first_or_404()
+
+    offer_files_to_delete = []
+    resume_files_to_delete = []
 
     try:
         applications = Application.query.filter_by(
@@ -647,11 +693,13 @@ def delete_job(job_id):
         ).all()
 
         for application in applications:
+            if application.resume:
+                resume_files_to_delete.append(application.resume)
 
             offer = application.job_offer
 
             if offer and offer.offer_letter:
-                remove_offer_file(offer.offer_letter)
+                offer_files_to_delete.append(offer.offer_letter)
 
             for interview in application.interviews:
                 Feedback.query.filter_by(
@@ -677,21 +725,26 @@ def delete_job(job_id):
         db.session.delete(job)
         db.session.commit()
 
+        # Delete physical files only after successful database commit.
+        for filename in offer_files_to_delete:
+            remove_offer_file(filename)
+
+        for filename in resume_files_to_delete:
+            remove_resume_file(filename)
+
         flash(
             "Job and its related records deleted successfully.",
-            "success"
+            "success",
         )
 
     except Exception:
         db.session.rollback()
-
         current_app.logger.exception(
             "Error while deleting job"
         )
-
         flash(
             "Unable to delete job.",
-            "danger"
+            "danger",
         )
 
     return redirect(url_for("recruiter.jobs"))
@@ -724,7 +777,7 @@ def applications():
 
     return render_template(
         "recruiter/applications.html",
-        applications=application_list
+        applications=application_list,
     )
 
 
@@ -740,7 +793,7 @@ def application_details(application_id):
 
     candidate_user = db.session.get(
         User,
-        application.candidate_id
+        application.candidate_id,
     )
 
     configured_rounds = get_configured_rounds(
@@ -751,7 +804,7 @@ def application_details(application_id):
         "recruiter/application_details.html",
         application=application,
         candidate=candidate_user,
-        configured_rounds=configured_rounds
+        configured_rounds=configured_rounds,
     )
 
 
@@ -761,7 +814,7 @@ def application_details(application_id):
 
 @recruiter.route(
     "/application/decision/<int:application_id>",
-    methods=["POST"]
+    methods=["POST"],
 )
 @role_required("recruiter")
 def update_application_status(application_id):
@@ -776,7 +829,7 @@ def update_application_status(application_id):
         "Under Review",
         "Shortlisted",
         "Not Shortlisted",
-        "Rejected"
+        "Rejected",
     ]
 
     if decision not in allowed_decisions:
@@ -788,18 +841,18 @@ def update_application_status(application_id):
         "Offer Released",
         "Hired",
         "Rejected",
-        "Not Shortlisted"
+        "Not Shortlisted",
     ]:
         flash(
             "A final recruitment decision has already been made.",
-            "warning"
+            "warning",
         )
         return redirect_to_application(application)
 
     if application.interviews:
         flash(
             "Screening decisions cannot be changed after interviews begin.",
-            "warning"
+            "warning",
         )
         return redirect_to_application(application)
 
@@ -809,26 +862,24 @@ def update_application_status(application_id):
         notify_candidate(
             application.candidate_id,
             f"Your application for {application.job.title} "
-            f"has been updated: {decision}."
+            f"has been updated: {decision}.",
         )
 
         db.session.commit()
 
         flash(
             f"Candidate status updated to {decision}.",
-            "success"
+            "success",
         )
 
     except Exception:
         db.session.rollback()
-
         current_app.logger.exception(
             "Application screening decision failed"
         )
-
         flash(
             "Unable to update candidate status.",
-            "danger"
+            "danger",
         )
 
     return redirect_to_application(application)
@@ -838,19 +889,19 @@ def update_application_status(application_id):
 # 9. SHORTLIST CANDIDATE
 # =====================================================
 
-@recruiter.route("/shortlist/<int:application_id>", methods=["POST"])
+@recruiter.route(
+    "/shortlist/<int:application_id>",
+    methods=["POST"],
+)
 @role_required("recruiter")
 def shortlist(application_id):
 
     application = get_recruiter_application(application_id)
 
-    if application.status not in [
-        "Applied",
-        "Under Review"
-    ]:
+    if application.status not in ["Applied", "Under Review"]:
         flash(
             "This application cannot be shortlisted.",
-            "warning"
+            "warning",
         )
         return redirect_to_application(application)
 
@@ -859,26 +910,24 @@ def shortlist(application_id):
 
         notify_candidate(
             application.candidate_id,
-            f"You have been shortlisted for {application.job.title}."
+            f"You have been shortlisted for {application.job.title}.",
         )
 
         db.session.commit()
 
         flash(
             "Candidate shortlisted successfully.",
-            "success"
+            "success",
         )
 
     except Exception:
         db.session.rollback()
-
         current_app.logger.exception(
             "Error while shortlisting candidate"
         )
-
         flash(
             "Unable to shortlist candidate.",
-            "danger"
+            "danger",
         )
 
     return redirect_to_application(application)
@@ -890,7 +939,7 @@ def shortlist(application_id):
 
 @recruiter.route(
     "/interview/schedule/<int:application_id>",
-    methods=["GET", "POST"]
+    methods=["GET", "POST"],
 )
 @role_required("recruiter")
 def schedule_interview(application_id):
@@ -899,23 +948,23 @@ def schedule_interview(application_id):
 
     if application.status not in [
         "Shortlisted",
-        "Interview In Progress"
+        "Interview In Progress",
     ]:
         flash(
             "This candidate is not eligible for interview scheduling.",
-            "warning"
+            "warning",
         )
         return redirect_to_application(application)
 
     scheduled_interview = Interview.query.filter_by(
         application_id=application.id,
-        status="Scheduled"
+        status="Scheduled",
     ).first()
 
     if scheduled_interview:
         flash(
             "An interview is already scheduled. Reschedule it instead.",
-            "warning"
+            "warning",
         )
         return redirect_to_application(application)
 
@@ -930,13 +979,10 @@ def schedule_interview(application_id):
 
     job_round_id = None
 
-    # Determine next internal round number.
     if configured_rounds:
-
         round_number = None
 
         for configured_round in configured_rounds:
-
             round_interviews = [
                 item for item in all_interviews
                 if (
@@ -962,19 +1008,18 @@ def schedule_interview(application_id):
             flash(
                 f"{configured_round.round_name} must be passed "
                 "before scheduling the next round.",
-                "warning"
+                "warning",
             )
             return redirect_to_application(application)
 
         if round_number is None:
             flash(
                 "All configured interview rounds have been completed.",
-                "info"
+                "info",
             )
             return redirect_to_application(application)
 
     else:
-
         passed_numbers = {
             item.round_number
             for item in all_interviews
@@ -993,7 +1038,7 @@ def schedule_interview(application_id):
         if round_number > 10:
             flash(
                 "Maximum interview rounds reached.",
-                "warning"
+                "warning",
             )
             return redirect_to_application(application)
 
@@ -1008,13 +1053,13 @@ def schedule_interview(application_id):
                         and item.feedback.decision == "Passed"
                     )
                 ),
-                None
+                None,
             )
 
             if not previous:
                 flash(
                     "Previous interview round must be passed first.",
-                    "warning"
+                    "warning",
                 )
                 return redirect_to_application(application)
 
@@ -1022,7 +1067,6 @@ def schedule_interview(application_id):
     round_name = ""
 
     if request.method == "POST":
-
         round_label = request.form.get(
             "round_label", ""
         ).strip()
@@ -1049,11 +1093,10 @@ def schedule_interview(application_id):
             "Managerial Round",
             "HR Discussion",
             "Offer Discussion",
-            "Others"
+            "Others",
         ]
 
         try:
-
             if not round_label:
                 raise ValueError(
                     "Please enter the interview round number or label."
@@ -1076,7 +1119,7 @@ def schedule_interview(application_id):
 
             interview_datetime = datetime.strptime(
                 date_text,
-                "%Y-%m-%dT%H:%M"
+                "%Y-%m-%dT%H:%M",
             )
 
             if interview_datetime <= datetime.now():
@@ -1092,15 +1135,13 @@ def schedule_interview(application_id):
                     "Meeting link or location cannot exceed 255 characters."
                 )
 
-            # Reuse a cancelled record for this internal round.
             cancelled_interview = Interview.query.filter_by(
                 application_id=application.id,
                 round_number=round_number,
-                status="Cancelled"
+                status="Cancelled",
             ).first()
 
             if cancelled_interview:
-
                 interview = cancelled_interview
                 interview.job_round_id = job_round_id
                 interview.round_label = round_label
@@ -1112,7 +1153,6 @@ def schedule_interview(application_id):
                 interview.feedback = None
 
             else:
-
                 interview = Interview(
                     application_id=application.id,
                     job_round_id=job_round_id,
@@ -1122,9 +1162,8 @@ def schedule_interview(application_id):
                     interview_date=interview_datetime,
                     interview_mode=mode,
                     meeting_link=link,
-                    status="Scheduled"
+                    status="Scheduled",
                 )
-
                 db.session.add(interview)
 
             application.status = "Interview In Progress"
@@ -1132,16 +1171,15 @@ def schedule_interview(application_id):
             notify_candidate(
                 application.candidate_id,
                 f"{round_label} - {round_name} "
-                f"has been scheduled for {application.job.title}."
+                f"has been scheduled for {application.job.title}.",
             )
 
             db.session.commit()
 
             flash(
                 f"{round_label} - {round_name} scheduled successfully.",
-                "success"
+                "success",
             )
-
             return redirect_to_application(application)
 
         except ValueError as error:
@@ -1150,14 +1188,12 @@ def schedule_interview(application_id):
 
         except Exception:
             db.session.rollback()
-
             current_app.logger.exception(
                 "Interview scheduling failed"
             )
-
             flash(
                 "Unable to schedule interview.",
-                "danger"
+                "danger",
             )
 
     return render_template(
@@ -1166,7 +1202,7 @@ def schedule_interview(application_id):
         round_number=round_number,
         round_label=round_label,
         round_name=round_name,
-        configured_rounds=configured_rounds
+        configured_rounds=configured_rounds,
     )
 
 
@@ -1176,7 +1212,7 @@ def schedule_interview(application_id):
 
 @recruiter.route(
     "/interview/reschedule/<int:interview_id>",
-    methods=["GET", "POST"]
+    methods=["GET", "POST"],
 )
 @role_required("recruiter")
 def reschedule_interview(interview_id):
@@ -1187,12 +1223,11 @@ def reschedule_interview(interview_id):
     if interview.status != "Scheduled":
         flash(
             "Only scheduled interviews can be rescheduled.",
-            "warning"
+            "warning",
         )
         return redirect_to_application(application)
 
     if request.method == "POST":
-
         date_text = request.form.get(
             "interview_date", ""
         ).strip()
@@ -1208,7 +1243,7 @@ def reschedule_interview(interview_id):
         try:
             interview_date = datetime.strptime(
                 date_text,
-                "%Y-%m-%dT%H:%M"
+                "%Y-%m-%dT%H:%M",
             )
 
             if interview_date <= datetime.now():
@@ -1236,31 +1271,29 @@ def reschedule_interview(interview_id):
             notify_candidate(
                 application.candidate_id,
                 f"Your {label} - {interview.round_name} "
-                "has been rescheduled."
+                "has been rescheduled.",
             )
 
             db.session.commit()
 
             flash(
                 "Interview rescheduled successfully.",
-                "success"
+                "success",
             )
-
             return redirect_to_application(application)
 
         except ValueError as error:
+            db.session.rollback()
             flash(str(error), "danger")
 
         except Exception:
             db.session.rollback()
-
             current_app.logger.exception(
                 "Interview rescheduling failed"
             )
-
             flash(
                 "Unable to reschedule interview.",
-                "danger"
+                "danger",
             )
 
     return render_template(
@@ -1269,7 +1302,7 @@ def reschedule_interview(interview_id):
         interview=interview,
         round_number=interview.round_number,
         round_label=interview.round_label,
-        round_name=interview.round_name
+        round_name=interview.round_name,
     )
 
 
@@ -1279,7 +1312,7 @@ def reschedule_interview(interview_id):
 
 @recruiter.route(
     "/interview/cancel/<int:interview_id>",
-    methods=["POST"]
+    methods=["POST"],
 )
 @role_required("recruiter")
 def cancel_interview(interview_id):
@@ -1290,7 +1323,7 @@ def cancel_interview(interview_id):
     if interview.status != "Scheduled":
         flash(
             "Only scheduled interviews can be cancelled.",
-            "warning"
+            "warning",
         )
         return redirect_to_application(application)
 
@@ -1309,26 +1342,24 @@ def cancel_interview(interview_id):
 
         notify_candidate(
             application.candidate_id,
-            f"Your {label} - {interview.round_name} has been cancelled."
+            f"Your {label} - {interview.round_name} has been cancelled.",
         )
 
         db.session.commit()
 
         flash(
             "Interview cancelled successfully.",
-            "success"
+            "success",
         )
 
     except Exception:
         db.session.rollback()
-
         current_app.logger.exception(
             "Interview cancellation failed"
         )
-
         flash(
             "Unable to cancel interview.",
-            "danger"
+            "danger",
         )
 
     return redirect_to_application(application)
@@ -1340,7 +1371,7 @@ def cancel_interview(interview_id):
 
 @recruiter.route(
     "/interview/complete/<int:interview_id>",
-    methods=["POST"]
+    methods=["POST"],
 )
 @role_required("recruiter")
 def complete_interview(interview_id):
@@ -1350,46 +1381,42 @@ def complete_interview(interview_id):
     if interview.status != "Scheduled":
         flash(
             "This interview cannot be marked completed.",
-            "warning"
+            "warning",
         )
         return redirect_to_application(interview.application)
 
     if interview.interview_date > datetime.now():
         flash(
             "The scheduled interview time has not arrived yet.",
-            "warning"
+            "warning",
         )
         return redirect_to_application(interview.application)
 
     try:
         interview.status = "Completed"
-
         db.session.commit()
 
         flash(
             "Interview marked as completed. Submit feedback for this round.",
-            "success"
+            "success",
         )
 
         return redirect(
             url_for(
                 "recruiter.feedback",
-                interview_id=interview.id
+                interview_id=interview.id,
             )
         )
 
     except Exception:
         db.session.rollback()
-
         current_app.logger.exception(
             "Error while completing interview"
         )
-
         flash(
             "Unable to update interview status.",
-            "danger"
+            "danger",
         )
-
         return redirect_to_application(interview.application)
 
 
@@ -1399,7 +1426,7 @@ def complete_interview(interview_id):
 
 @recruiter.route(
     "/feedback/<int:interview_id>",
-    methods=["GET", "POST"]
+    methods=["GET", "POST"],
 )
 @role_required("recruiter")
 def feedback(interview_id):
@@ -1408,18 +1435,17 @@ def feedback(interview_id):
     existing_feedback = interview.feedback
 
     if request.method == "POST":
-
         if interview.status != "Completed":
             flash(
                 "Complete the interview before submitting feedback.",
-                "warning"
+                "warning",
             )
             return redirect_to_application(interview.application)
 
         if existing_feedback:
             flash(
                 "Feedback has already been submitted for this round.",
-                "warning"
+                "warning",
             )
             return redirect_to_application(interview.application)
 
@@ -1439,19 +1465,19 @@ def feedback(interview_id):
         if rating < 1 or rating > 5:
             flash(
                 "Rating must be between 1 and 5.",
-                "danger"
+                "danger",
             )
 
         elif decision not in ["Passed", "Failed", "On Hold"]:
             flash(
                 "Please select Passed, Failed or On Hold.",
-                "danger"
+                "danger",
             )
 
         elif not comments:
             flash(
                 "Please provide interview comments.",
-                "danger"
+                "danger",
             )
 
         else:
@@ -1460,7 +1486,7 @@ def feedback(interview_id):
                     interview_id=interview.id,
                     rating=rating,
                     comments=comments,
-                    decision=decision
+                    decision=decision,
                 )
 
                 db.session.add(new_feedback)
@@ -1484,34 +1510,31 @@ def feedback(interview_id):
                 notify_candidate(
                     application.candidate_id,
                     f"Your {label} - {interview.round_name} result "
-                    f"for {application.job.title}: {decision}."
+                    f"for {application.job.title}: {decision}.",
                 )
 
                 db.session.commit()
 
                 flash(
                     "Interview round feedback saved successfully.",
-                    "success"
+                    "success",
                 )
-
                 return redirect_to_application(application)
 
             except Exception:
                 db.session.rollback()
-
                 current_app.logger.exception(
                     "Error while saving interview feedback"
                 )
-
                 flash(
                     "Unable to save interview feedback.",
-                    "danger"
+                    "danger",
                 )
 
     return render_template(
         "recruiter/feedback.html",
         interview=interview,
-        feedback=existing_feedback
+        feedback=existing_feedback,
     )
 
 
@@ -1521,7 +1544,7 @@ def feedback(interview_id):
 
 @recruiter.route(
     "/application/final-decision/<int:application_id>",
-    methods=["POST"]
+    methods=["POST"],
 )
 @role_required("recruiter")
 def final_decision(application_id):
@@ -1535,7 +1558,7 @@ def final_decision(application_id):
     if decision not in ["Selected", "Rejected"]:
         flash(
             "Please select a valid final decision.",
-            "danger"
+            "danger",
         )
         return redirect_to_application(application)
 
@@ -1544,16 +1567,15 @@ def final_decision(application_id):
         "Offer Released",
         "Hired",
         "Rejected",
-        "Not Shortlisted"
+        "Not Shortlisted",
     ]:
         flash(
             "A final decision has already been made.",
-            "warning"
+            "warning",
         )
         return redirect_to_application(application)
 
     if decision == "Selected":
-
         configured_rounds = get_configured_rounds(
             application.job_id
         )
@@ -1571,7 +1593,6 @@ def final_decision(application_id):
         ]
 
         if configured_rounds:
-
             expected_numbers = [
                 item.round_number for item in configured_rounds
             ]
@@ -1583,19 +1604,18 @@ def final_decision(application_id):
             if actual_numbers != expected_numbers:
                 flash(
                     "Complete all configured interview rounds in sequence before final selection.",
-                    "warning"
+                    "warning",
                 )
                 return redirect_to_application(application)
 
         if not active_interviews:
             flash(
                 "At least one interview round is required before selection.",
-                "warning"
+                "warning",
             )
             return redirect_to_application(application)
 
         for interview in active_interviews:
-
             if (
                 interview.status != "Completed"
                 or not interview.feedback
@@ -1603,20 +1623,20 @@ def final_decision(application_id):
             ):
                 flash(
                     "The candidate must pass every interview round before final selection.",
-                    "warning"
+                    "warning",
                 )
                 return redirect_to_application(application)
 
         filled_vacancies = Application.query.filter(
             Application.job_id == application.job_id,
             Application.status.in_(["Selected", "Hired"]),
-            Application.id != application.id
+            Application.id != application.id,
         ).count()
 
         if filled_vacancies >= (application.job.vacancies or 1):
             flash(
                 "All vacancies for this job have already been filled.",
-                "warning"
+                "warning",
             )
             return redirect_to_application(application)
 
@@ -1626,26 +1646,24 @@ def final_decision(application_id):
         notify_candidate(
             application.candidate_id,
             f"Final recruitment decision for "
-            f"{application.job.title}: {decision}."
+            f"{application.job.title}: {decision}.",
         )
 
         db.session.commit()
 
         flash(
             f"Candidate marked as {decision}.",
-            "success"
+            "success",
         )
 
     except Exception:
         db.session.rollback()
-
         current_app.logger.exception(
             "Final recruitment decision failed"
         )
-
         flash(
             "Unable to update final decision.",
-            "danger"
+            "danger",
         )
 
     return redirect_to_application(application)
@@ -1657,7 +1675,7 @@ def final_decision(application_id):
 
 @recruiter.route(
     "/offer/create/<int:application_id>",
-    methods=["GET", "POST"]
+    methods=["GET", "POST"],
 )
 @role_required("recruiter")
 def create_offer(application_id):
@@ -1667,7 +1685,7 @@ def create_offer(application_id):
     if application.status not in ["Selected", "Offer Released"]:
         flash(
             "Only selected candidates can receive job offers.",
-            "warning"
+            "warning",
         )
         return redirect_to_application(application)
 
@@ -1677,22 +1695,20 @@ def create_offer(application_id):
 
     if existing_offer and existing_offer.status in [
         "Pending",
-        "Accepted"
+        "Accepted",
     ]:
         flash(
             "An active or accepted offer already exists for this candidate.",
-            "warning"
+            "warning",
         )
-
         return redirect(
             url_for(
                 "recruiter.offer_details",
-                offer_id=existing_offer.id
+                offer_id=existing_offer.id,
             )
         )
 
     if request.method == "POST":
-
         designation = request.form.get(
             "designation", ""
         ).strip()
@@ -1715,6 +1731,7 @@ def create_offer(application_id):
 
         uploaded_file = request.files.get("offer_letter")
         saved_filename = None
+        old_filename = None
 
         try:
             if not designation:
@@ -1742,12 +1759,12 @@ def create_offer(application_id):
 
             joining_date = datetime.strptime(
                 joining_text,
-                "%Y-%m-%d"
+                "%Y-%m-%d",
             ).date()
 
             expiry_date = datetime.strptime(
                 expiry_text,
-                "%Y-%m-%d"
+                "%Y-%m-%d",
             ).date()
 
             if joining_date < date.today():
@@ -1769,7 +1786,6 @@ def create_offer(application_id):
                 saved_filename = save_offer_pdf(uploaded_file)
 
             if existing_offer:
-
                 old_filename = existing_offer.offer_letter
 
                 existing_offer.designation = designation
@@ -1787,9 +1803,6 @@ def create_offer(application_id):
                 offer = existing_offer
 
             else:
-
-                old_filename = None
-
                 offer = JobOffer(
                     application_id=application.id,
                     designation=designation,
@@ -1798,9 +1811,8 @@ def create_offer(application_id):
                     expiry_date=expiry_date,
                     additional_terms=additional_terms,
                     offer_letter=saved_filename,
-                    status="Pending"
+                    status="Pending",
                 )
-
                 db.session.add(offer)
 
             application.status = "Offer Released"
@@ -1808,11 +1820,12 @@ def create_offer(application_id):
             notify_candidate(
                 application.candidate_id,
                 f"A job offer has been released for "
-                f"{application.job.title}. Please review your offer."
+                f"{application.job.title}. Please review your offer.",
             )
 
             db.session.commit()
 
+            # Remove the old file only after the new offer is committed.
             if (
                 saved_filename
                 and old_filename
@@ -1822,13 +1835,13 @@ def create_offer(application_id):
 
             flash(
                 "Job offer released successfully.",
-                "success"
+                "success",
             )
 
             return redirect(
                 url_for(
                     "recruiter.offer_details",
-                    offer_id=offer.id
+                    offer_id=offer.id,
                 )
             )
 
@@ -1849,15 +1862,14 @@ def create_offer(application_id):
             current_app.logger.exception(
                 "Job offer creation failed"
             )
-
             flash(
                 "Unable to create job offer.",
-                "danger"
+                "danger",
             )
 
     return render_template(
         "recruiter/create_offer.html",
-        application=application
+        application=application,
     )
 
 
@@ -1874,7 +1886,7 @@ def offer_details(offer_id):
     return render_template(
         "recruiter/offer_details.html",
         offer=offer,
-        application=offer.application
+        application=offer.application,
     )
 
 
@@ -1891,12 +1903,12 @@ def download_offer(offer_id):
     if not offer.offer_letter:
         flash(
             "Offer letter is not available.",
-            "warning"
+            "warning",
         )
         return redirect(
             url_for(
                 "recruiter.offer_details",
-                offer_id=offer.id
+                offer_id=offer.id,
             )
         )
 
@@ -1905,12 +1917,12 @@ def download_offer(offer_id):
     if not folder:
         flash(
             "Offer letter storage is not configured.",
-            "danger"
+            "danger",
         )
         return redirect(
             url_for(
                 "recruiter.offer_details",
-                offer_id=offer.id
+                offer_id=offer.id,
             )
         )
 
@@ -1920,12 +1932,12 @@ def download_offer(offer_id):
     if not os.path.isfile(path):
         flash(
             "Offer letter file not found.",
-            "danger"
+            "danger",
         )
         return redirect(
             url_for(
                 "recruiter.offer_details",
-                offer_id=offer.id
+                offer_id=offer.id,
             )
         )
 
@@ -1933,7 +1945,7 @@ def download_offer(offer_id):
         folder,
         filename,
         as_attachment=True,
-        download_name="Offer_Letter.pdf"
+        download_name="Offer_Letter.pdf",
     )
 
 
@@ -1956,7 +1968,7 @@ def offers():
 
     return render_template(
         "recruiter/offers.html",
-        offers=offer_list
+        offers=offer_list,
     )
 
 
@@ -1966,7 +1978,7 @@ def offers():
 
 @recruiter.route(
     "/offer/cancel/<int:offer_id>",
-    methods=["POST"]
+    methods=["POST"],
 )
 @role_required("recruiter")
 def cancel_offer(offer_id):
@@ -1976,12 +1988,12 @@ def cancel_offer(offer_id):
     if offer.status != "Pending":
         flash(
             "Only pending offers can be cancelled.",
-            "warning"
+            "warning",
         )
         return redirect(
             url_for(
                 "recruiter.offer_details",
-                offer_id=offer.id
+                offer_id=offer.id,
             )
         )
 
@@ -1992,32 +2004,30 @@ def cancel_offer(offer_id):
         notify_candidate(
             offer.application.candidate_id,
             f"Your job offer for {offer.application.job.title} "
-            "has been cancelled."
+            "has been cancelled.",
         )
 
         db.session.commit()
 
         flash(
             "Job offer cancelled successfully.",
-            "success"
+            "success",
         )
 
     except Exception:
         db.session.rollback()
-
         current_app.logger.exception(
             "Job offer cancellation failed"
         )
-
         flash(
             "Unable to cancel job offer.",
-            "danger"
+            "danger",
         )
 
     return redirect(
         url_for(
             "recruiter.offer_details",
-            offer_id=offer.id
+            offer_id=offer.id,
         )
     )
 
@@ -2035,24 +2045,24 @@ def download_resume(application_id):
     if not application.resume:
         flash(
             "Resume file not found.",
-            "danger"
+            "danger",
         )
         return redirect_to_application(application)
 
     filename = os.path.basename(application.resume)
-
-    folder = current_app.config["UPLOAD_FOLDER"]
+    folder = get_upload_folder()
     path = os.path.join(folder, filename)
 
     if not os.path.isfile(path):
         flash(
             "Resume file not found.",
-            "danger"
+            "danger",
         )
         return redirect_to_application(application)
 
     return send_from_directory(
         folder,
         filename,
-        as_attachment=True
+        as_attachment=True,
+        download_name="Resume.pdf",
     )

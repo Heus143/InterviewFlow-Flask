@@ -11,7 +11,7 @@ from flask import (
     url_for,
     flash,
     current_app,
-    send_from_directory
+    send_from_directory,
 )
 from flask_login import current_user
 from sqlalchemy import or_
@@ -22,7 +22,7 @@ from models import (
     Application,
     Interview,
     Notification,
-    JobOffer
+    JobOffer,
 )
 
 from routes.auth import role_required
@@ -31,7 +31,7 @@ from routes.auth import role_required
 candidate = Blueprint(
     "candidate",
     __name__,
-    url_prefix="/candidate"
+    url_prefix="/candidate",
 )
 
 
@@ -48,30 +48,37 @@ def allowed_file(filename):
 
 
 def validate_resume(file):
-
     if not file or not file.filename:
         return False, "Please select your resume."
 
     if not allowed_file(file.filename):
         return False, "Only PDF files are allowed."
 
-    if file.mimetype != "application/pdf":
-        return False, "Invalid PDF file format."
-
     max_size = current_app.config.get(
         "MAX_CONTENT_LENGTH",
-        5 * 1024 * 1024
+        5 * 1024 * 1024,
     )
 
-    file.stream.seek(0, os.SEEK_END)
-    file_size = file.stream.tell()
-    file.stream.seek(0)
+    try:
+        file.stream.seek(0, os.SEEK_END)
+        file_size = file.stream.tell()
+        file.stream.seek(0)
 
-    if file_size == 0:
-        return False, "The uploaded file is empty."
+        if file_size == 0:
+            return False, "The uploaded file is empty."
 
-    if file_size > max_size:
-        return False, "Resume must be smaller than 5 MB."
+        if file_size > max_size:
+            return False, "Resume must be smaller than 5 MB."
+
+        # Verify the actual PDF signature instead of trusting MIME type.
+        file_header = file.stream.read(5)
+        file.stream.seek(0)
+
+        if file_header != b"%PDF-":
+            return False, "Invalid PDF file format."
+
+    except (OSError, AttributeError):
+        return False, "Unable to read the uploaded file."
 
     return True, None
 
@@ -81,48 +88,49 @@ def generate_resume_filename():
 
 
 def create_notification(user_id, message):
-
     notification = Notification(
         user_id=user_id,
-        message=message
+        message=message,
     )
-
     db.session.add(notification)
 
 
 def get_candidate_application(application_id):
-
     return Application.query.filter_by(
         id=application_id,
-        candidate_id=current_user.id
+        candidate_id=current_user.id,
     ).first_or_404()
 
 
 def get_candidate_offer(offer_id):
-
     return (
         JobOffer.query
         .join(Application)
         .filter(
             JobOffer.id == offer_id,
-            Application.candidate_id == current_user.id
+            Application.candidate_id == current_user.id,
         )
         .first_or_404()
     )
 
 
 def get_job_vacancy_counts(job):
-
     total = job.vacancies or 1
 
     filled = Application.query.filter(
         Application.job_id == job.id,
-        Application.status.in_(["Selected", "Hired"])
+        Application.status.in_(["Selected", "Hired"]),
     ).count()
 
     remaining = max(total - filled, 0)
 
     return total, filled, remaining
+
+
+def get_upload_folder():
+    folder = current_app.config["UPLOAD_FOLDER"]
+    os.makedirs(folder, exist_ok=True)
+    return folder
 
 
 def expire_candidate_offers(applications):
@@ -132,9 +140,7 @@ def expire_candidate_offers(applications):
     today = date.today()
 
     try:
-
         for application in applications:
-
             offer = application.job_offer
 
             if (
@@ -143,7 +149,6 @@ def expire_candidate_offers(applications):
                 and offer.expiry_date
                 and offer.expiry_date < today
             ):
-
                 offer.status = "Expired"
 
                 if application.status == "Offer Released":
@@ -151,13 +156,13 @@ def expire_candidate_offers(applications):
 
                 create_notification(
                     current_user.id,
-                    f"Your job offer for {application.job.title} has expired."
+                    f"Your job offer for {application.job.title} has expired.",
                 )
 
                 create_notification(
                     application.job.recruiter_id,
                     f"The offer for {application.job.title} sent to "
-                    f"{current_user.name} has expired."
+                    f"{current_user.name} has expired.",
                 )
 
                 changed = True
@@ -166,9 +171,7 @@ def expire_candidate_offers(applications):
             db.session.commit()
 
     except Exception:
-
         db.session.rollback()
-
         current_app.logger.exception(
             "Candidate offer expiry processing failed"
         )
@@ -197,7 +200,7 @@ def dashboard():
         application.status in [
             "Shortlisted",
             "Interview Scheduled",
-            "Interview In Progress"
+            "Interview In Progress",
         ]
         for application in applications
     )
@@ -206,7 +209,7 @@ def dashboard():
         application.status in [
             "Selected",
             "Offer Released",
-            "Hired"
+            "Hired",
         ]
         for application in applications
     )
@@ -214,7 +217,7 @@ def dashboard():
     rejected = sum(
         application.status in [
             "Rejected",
-            "Not Shortlisted"
+            "Not Shortlisted",
         ]
         for application in applications
     )
@@ -225,7 +228,7 @@ def dashboard():
         .filter(Application.candidate_id == current_user.id)
         .order_by(
             Interview.interview_date.asc(),
-            Interview.round_number.asc()
+            Interview.round_number.asc(),
         )
         .all()
     )
@@ -246,8 +249,8 @@ def dashboard():
             Job.is_active.is_(True),
             or_(
                 Job.deadline.is_(None),
-                Job.deadline >= date.today()
-            )
+                Job.deadline >= date.today(),
+            ),
         )
         .order_by(Job.created_at.desc())
         .limit(5)
@@ -273,7 +276,7 @@ def dashboard():
         upcoming_interviews=upcoming_interviews,
         recent_jobs=recent_jobs,
         pending_offers=pending_offers,
-        today=date.today()
+        today=date.today(),
     )
 
 
@@ -292,19 +295,18 @@ def jobs():
         Job.is_active.is_(True),
         or_(
             Job.deadline.is_(None),
-            Job.deadline >= date.today()
-        )
+            Job.deadline >= date.today(),
+        ),
     )
 
     if search:
-
         search_term = f"%{search}%"
 
         query = query.filter(
             or_(
                 Job.title.ilike(search_term),
                 Job.company.ilike(search_term),
-                Job.skills.ilike(search_term)
+                Job.skills.ilike(search_term),
             )
         )
 
@@ -327,7 +329,7 @@ def jobs():
         jobs=job_list,
         applied_ids=applied_ids,
         search=search,
-        location=location
+        location=location,
     )
 
 
@@ -341,19 +343,19 @@ def job_details(job_id):
 
     job = Job.query.filter_by(
         id=job_id,
-        is_active=True
+        is_active=True,
     ).first_or_404()
 
     application = Application.query.filter_by(
         candidate_id=current_user.id,
-        job_id=job.id
+        job_id=job.id,
     ).first()
 
     return render_template(
         "candidate/job_details.html",
         job=job,
         application=application,
-        today=date.today()
+        today=date.today(),
     )
 
 
@@ -363,84 +365,72 @@ def job_details(job_id):
 
 @candidate.route(
     "/apply/<int:job_id>",
-    methods=["GET", "POST"]
+    methods=["GET", "POST"],
 )
 @role_required("candidate")
 def apply(job_id):
 
     job = Job.query.filter_by(
         id=job_id,
-        is_active=True
+        is_active=True,
     ).first_or_404()
 
     existing = Application.query.filter_by(
         candidate_id=current_user.id,
-        job_id=job.id
+        job_id=job.id,
     ).first()
 
     if existing:
-
         flash(
             "You have already applied for this job.",
-            "warning"
+            "warning",
         )
-
         return redirect(
             url_for("candidate.job_details", job_id=job.id)
         )
 
     if job.deadline and job.deadline < date.today():
-
         flash(
             "The application deadline has passed.",
-            "warning"
+            "warning",
         )
-
         return redirect(url_for("candidate.jobs"))
 
     total, filled, remaining = get_job_vacancy_counts(job)
 
     if remaining <= 0:
-
         flash(
             "Sorry, all vacancies for this job have been filled.",
-            "warning"
+            "warning",
         )
-
         return redirect(url_for("candidate.jobs"))
 
     if request.method == "POST":
 
         file = request.files.get("resume")
-
         is_valid, error_message = validate_resume(file)
 
         if not is_valid:
-
             flash(error_message, "danger")
-
             return render_template(
                 "candidate/job_details.html",
                 job=job,
                 application=None,
-                today=date.today()
+                today=date.today(),
             )
 
-        upload_folder = current_app.config["UPLOAD_FOLDER"]
-        os.makedirs(upload_folder, exist_ok=True)
-
+        upload_folder = get_upload_folder()
         filename = generate_resume_filename()
         file_path = os.path.join(upload_folder, filename)
 
         try:
-
             file.save(file_path)
 
             application = Application(
                 candidate_id=current_user.id,
                 job_id=job.id,
                 resume=filename,
-                status="Applied"
+                status="Applied",
             )
 
             db.session.add(application)
@@ -449,14 +439,14 @@ def apply(job_id):
             create_notification(
                 current_user.id,
                 f"Your application for {job.title} "
-                "was submitted successfully."
+                "was submitted successfully.",
             )
 
             db.session.commit()
 
             flash(
                 "Your application has been submitted successfully.",
-                "success"
+                "success",
             )
 
             return redirect(
@@ -464,11 +454,15 @@ def apply(job_id):
             )
 
         except Exception:
-
             db.session.rollback()
 
-            if os.path.exists(file_path):
-                os.remove(file_path)
+            if os.path.isfile(file_path):
+                try:
+                    os.remove(file_path)
+                except OSError:
+                    current_app.logger.exception(
+                        "Unable to remove failed resume upload"
+                    )
 
             current_app.logger.exception(
                 "Application submission failed"
@@ -476,14 +470,14 @@ def apply(job_id):
 
             flash(
                 "Unable to submit your application. Please try again.",
-                "danger"
+                "danger",
             )
 
     return render_template(
         "candidate/job_details.html",
         job=job,
         application=None,
-        today=date.today()
+        today=date.today(),
     )
 
 
@@ -507,7 +501,7 @@ def applications():
     return render_template(
         "candidate/applications.html",
         applications=application_list,
-        today=date.today()
+        today=date.today(),
     )
 
 
@@ -522,28 +516,22 @@ def download_resume(application_id):
     application = get_candidate_application(application_id)
 
     if not application.resume:
-
         flash("Resume file not found.", "danger")
-
         return redirect(url_for("candidate.applications"))
 
     filename = os.path.basename(application.resume)
-
-    resume_path = os.path.join(
-        current_app.config["UPLOAD_FOLDER"],
-        filename
-    )
+    upload_folder = get_upload_folder()
+    resume_path = os.path.join(upload_folder, filename)
 
     if not os.path.isfile(resume_path):
-
         flash("Resume file not found.", "danger")
-
         return redirect(url_for("candidate.applications"))
 
     return send_from_directory(
-        current_app.config["UPLOAD_FOLDER"],
+        upload_folder,
         filename,
-        as_attachment=True
+        as_attachment=True,
+        download_name="Resume.pdf",
     )
 
 
@@ -553,53 +541,43 @@ def download_resume(application_id):
 
 @candidate.route(
     "/upload-resume",
-    methods=["POST"]
+    methods=["POST"],
 )
 @role_required("candidate")
 def upload_resume():
 
     application_id = request.form.get(
         "application_id",
-        type=int
+        type=int,
     )
 
     if not application_id:
-
         flash("Invalid application.", "danger")
-
         return redirect(url_for("candidate.applications"))
 
     application = get_candidate_application(application_id)
 
     if application.status not in ["Applied", "Under Review"]:
-
         flash(
             "Resume cannot be changed at this application stage.",
-            "warning"
+            "warning",
         )
-
         return redirect(url_for("candidate.applications"))
 
     file = request.files.get("resume")
-
     is_valid, error_message = validate_resume(file)
 
     if not is_valid:
-
         flash(error_message, "danger")
-
         return redirect(url_for("candidate.applications"))
 
-    upload_folder = current_app.config["UPLOAD_FOLDER"]
-    os.makedirs(upload_folder, exist_ok=True)
-
+    upload_folder = get_upload_folder()
     filename = generate_resume_filename()
     file_path = os.path.join(upload_folder, filename)
 
     old_resume = application.resume
 
     try:
-
         file.save(file_path)
         application.resume = filename
 
@@ -607,27 +585,33 @@ def upload_resume():
 
         old_filename = (
             os.path.basename(old_resume)
-            if old_resume else None
+            if old_resume
+            else None
         )
 
         if old_filename and old_filename != filename:
-
-            old_path = os.path.join(
-                upload_folder,
-                old_filename
-            )
+            old_path = os.path.join(upload_folder, old_filename)
 
             if os.path.isfile(old_path):
-                os.remove(old_path)
+                try:
+                    os.remove(old_path)
+                except OSError:
+                    current_app.logger.exception(
+                        "Unable to remove old resume file"
+                    )
 
         flash("Resume updated successfully.", "success")
 
     except Exception:
-
         db.session.rollback()
 
-        if os.path.exists(file_path):
-            os.remove(file_path)
+        if os.path.isfile(file_path):
+            try:
+                os.remove(file_path)
+            except OSError:
+                current_app.logger.exception(
+                    "Unable to remove failed replacement resume"
+                )
 
         current_app.logger.exception(
             "Resume replacement failed"
@@ -635,7 +619,7 @@ def upload_resume():
 
         flash(
             "Unable to update resume. Please try again.",
-            "danger"
+            "danger",
         )
 
     return redirect(url_for("candidate.applications"))
@@ -655,14 +639,14 @@ def interviews():
         .filter(Application.candidate_id == current_user.id)
         .order_by(
             Interview.interview_date.desc(),
-            Interview.round_number.asc()
+            Interview.round_number.asc(),
         )
         .all()
     )
 
     return render_template(
         "candidate/interviews.html",
-        interviews=interview_list
+        interviews=interview_list,
     )
 
 
@@ -677,12 +661,10 @@ def download_offer(offer_id):
     offer = get_candidate_offer(offer_id)
 
     if not offer.offer_letter:
-
         flash(
             "Offer letter is not available.",
-            "warning"
+            "warning",
         )
-
         return redirect(url_for("candidate.applications"))
 
     filename = os.path.basename(offer.offer_letter)
@@ -692,30 +674,26 @@ def download_offer(offer_id):
     )
 
     if not offer_folder:
-
         flash(
             "Offer letter storage is not configured.",
-            "danger"
+            "danger",
         )
-
         return redirect(url_for("candidate.applications"))
 
     file_path = os.path.join(offer_folder, filename)
 
     if not os.path.isfile(file_path):
-
         flash(
             "Offer letter file could not be found.",
-            "danger"
+            "danger",
         )
-
         return redirect(url_for("candidate.applications"))
 
     return send_from_directory(
         offer_folder,
         filename,
         as_attachment=True,
-        download_name="Offer_Letter.pdf"
+        download_name="Offer_Letter.pdf",
     )
 
 
@@ -725,7 +703,7 @@ def download_offer(offer_id):
 
 @candidate.route(
     "/offer/respond/<int:offer_id>",
-    methods=["POST"]
+    methods=["POST"],
 )
 @role_required("candidate")
 def respond_to_offer(offer_id):
@@ -733,48 +711,35 @@ def respond_to_offer(offer_id):
     offer = get_candidate_offer(offer_id)
     application = offer.application
 
-    # Normalize submitted value
     decision = request.form.get(
         "decision",
-        ""
+        "",
     ).strip().lower()
 
     if decision not in ("accepted", "rejected"):
-
         current_app.logger.warning(
-            "Invalid offer response. Offer ID: %s, form: %s",
+            "Invalid offer response. Offer ID: %s",
             offer_id,
-            dict(request.form)
         )
 
         flash(
             "Invalid offer response. Please try again.",
-            "danger"
+            "danger",
         )
-
-        return redirect(
-            url_for("candidate.applications")
-        )
+        return redirect(url_for("candidate.applications"))
 
     decision = decision.capitalize()
 
-    # Prevent duplicate responses
     if offer.status != "Pending":
-
         flash(
             "This offer has already been processed.",
-            "warning"
+            "warning",
         )
+        return redirect(url_for("candidate.applications"))
 
-        return redirect(
-            url_for("candidate.applications")
-        )
-
-    # Check expiry
     if offer.expiry_date and offer.expiry_date < date.today():
 
         try:
-
             offer.status = "Expired"
 
             if application.status == "Offer Released":
@@ -782,24 +747,23 @@ def respond_to_offer(offer_id):
 
             create_notification(
                 current_user.id,
-                f"Your job offer for {application.job.title} has expired."
+                f"Your job offer for {application.job.title} has expired.",
             )
 
             create_notification(
                 application.job.recruiter_id,
                 f"The offer for {application.job.title} sent to "
-                f"{current_user.name} has expired."
+                f"{current_user.name} has expired.",
             )
 
             db.session.commit()
 
             flash(
                 "This offer has expired. You can no longer respond.",
-                "warning"
+                "warning",
             )
 
         except Exception:
-
             db.session.rollback()
 
             current_app.logger.exception(
@@ -808,34 +772,25 @@ def respond_to_offer(offer_id):
 
             flash(
                 "Unable to update the expired offer.",
-                "danger"
+                "danger",
             )
 
-        return redirect(
-            url_for("candidate.applications")
-        )
+        return redirect(url_for("candidate.applications"))
 
-    # Check vacancies before accepting
     if decision == "Accepted":
-
         total, filled, remaining = get_job_vacancy_counts(
             application.job
         )
 
         if remaining <= 0:
-
             flash(
                 "Sorry, this job's vacancies have already been filled. "
                 "Please contact the recruiter.",
-                "warning"
+                "warning",
             )
-
-            return redirect(
-                url_for("candidate.applications")
-            )
+            return redirect(url_for("candidate.applications"))
 
     try:
-
         offer.status = decision
         offer.responded_at = datetime.now()
 
@@ -846,19 +801,18 @@ def respond_to_offer(offer_id):
             create_notification(
                 application.job.recruiter_id,
                 f"{current_user.name} accepted the job offer "
-                f"for {application.job.title}."
+                f"for {application.job.title}.",
             )
 
             create_notification(
                 current_user.id,
                 f"You have successfully accepted the offer "
-                f"for {application.job.title}."
+                f"for {application.job.title}.",
             )
 
             success_message = (
                 "Congratulations! You have accepted the job offer."
             )
-
             message_category = "success"
 
         else:
@@ -868,13 +822,13 @@ def respond_to_offer(offer_id):
             create_notification(
                 application.job.recruiter_id,
                 f"{current_user.name} rejected the job offer "
-                f"for {application.job.title}."
+                f"for {application.job.title}.",
             )
 
             create_notification(
                 current_user.id,
                 f"You have rejected the offer "
-                f"for {application.job.title}."
+                f"for {application.job.title}.",
             )
 
             success_message = "You have rejected the job offer."
@@ -884,21 +838,20 @@ def respond_to_offer(offer_id):
 
         flash(
             success_message,
-            message_category
+            message_category,
         )
 
     except Exception:
-
         db.session.rollback()
 
         current_app.logger.exception(
             "Candidate offer response failed. Offer ID: %s",
-            offer_id
+            offer_id,
         )
 
         flash(
             "Unable to process your offer response. Please try again.",
-            "danger"
+            "danger",
         )
 
     return redirect(url_for("candidate.applications"))
@@ -910,7 +863,7 @@ def respond_to_offer(offer_id):
 
 @candidate.route(
     "/profile",
-    methods=["GET", "POST"]
+    methods=["GET", "POST"],
 )
 @role_required("candidate")
 def profile():
@@ -919,36 +872,31 @@ def profile():
 
         name = request.form.get(
             "name",
-            ""
+            "",
         ).strip()
 
         phone = request.form.get(
             "phone",
-            ""
+            "",
         ).strip()
 
         if not name:
-
             flash("Name is required.", "danger")
 
         elif len(name) > 100:
-
             flash(
                 "Name cannot exceed 100 characters.",
-                "danger"
+                "danger",
             )
 
         elif len(phone) > 20:
-
             flash(
                 "Phone number cannot exceed 20 characters.",
-                "danger"
+                "danger",
             )
 
         else:
-
             try:
-
                 current_user.name = name
                 current_user.phone = phone
 
@@ -956,7 +904,7 @@ def profile():
 
                 flash(
                     "Profile updated successfully.",
-                    "success"
+                    "success",
                 )
 
                 return redirect(
@@ -964,7 +912,6 @@ def profile():
                 )
 
             except Exception:
-
                 db.session.rollback()
 
                 current_app.logger.exception(
@@ -973,7 +920,7 @@ def profile():
 
                 flash(
                     "Unable to update profile.",
-                    "danger"
+                    "danger",
                 )
 
     return render_template("candidate/profile.html")

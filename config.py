@@ -3,6 +3,9 @@ import os
 
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 
+# Detect Vercel deployment
+IS_VERCEL = os.environ.get("VERCEL") == "1"
+
 
 class Config:
 
@@ -12,46 +15,72 @@ class Config:
 
     SECRET_KEY = os.environ.get(
         "SECRET_KEY",
-        "interviewflow-secure-secret-key-change-later"
+        "interviewflow-local-development-secret"
     )
 
-    # Password reset token expiry: 30 minutes
     PASSWORD_RESET_TIMEOUT = 1800
 
     # =====================================
     # DATABASE CONFIGURATION
     # =====================================
 
-    SQLALCHEMY_DATABASE_URI = os.environ.get(
-        "DATABASE_URL",
-        "sqlite:///" + os.path.join(
-            BASE_DIR,
-            "instance",
-            "interviewflow_temp.db"
+    DATABASE_URL = os.environ.get("DATABASE_URL")
+
+    if DATABASE_URL:
+        # Use psycopg 3 driver with SQLAlchemy
+        if DATABASE_URL.startswith("postgres://"):
+            DATABASE_URL = DATABASE_URL.replace(
+                "postgres://",
+                "postgresql+psycopg://",
+                1
+            )
+        elif DATABASE_URL.startswith("postgresql://"):
+            DATABASE_URL = DATABASE_URL.replace(
+                "postgresql://",
+                "postgresql+psycopg://",
+                1
+            )
+
+        SQLALCHEMY_DATABASE_URI = DATABASE_URL
+
+    else:
+        # Local development database
+        SQLALCHEMY_DATABASE_URI = (
+            "sqlite:///" + os.path.join(
+                BASE_DIR,
+                "instance",
+                "interviewflow_temp.db"
+            )
         )
-    )
 
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
+    SQLALCHEMY_ENGINE_OPTIONS = {
+        "pool_pre_ping": True
+    }
+
     # =====================================
-    # RESUME UPLOAD CONFIGURATION
+    # UPLOAD CONFIGURATION
     # =====================================
 
+    if IS_VERCEL:
+        # Temporary storage only.
+        # Production files need external object storage.
+        UPLOAD_BASE_DIR = "/tmp/interviewflow_uploads"
+    else:
+        UPLOAD_BASE_DIR = os.path.join(
+            BASE_DIR,
+            "static",
+            "uploads"
+        )
+
     UPLOAD_FOLDER = os.path.join(
-        BASE_DIR,
-        "static",
-        "uploads",
+        UPLOAD_BASE_DIR,
         "resumes"
     )
 
-    # =====================================
-    # OFFER LETTER UPLOAD CONFIGURATION
-    # =====================================
-
     OFFER_UPLOAD_FOLDER = os.path.join(
-        BASE_DIR,
-        "static",
-        "uploads",
+        UPLOAD_BASE_DIR,
         "offers"
     )
 
@@ -90,10 +119,7 @@ class Config:
         ""
     )
 
-    MAIL_DEFAULT_SENDER = os.environ.get(
-        "MAIL_USERNAME",
-        ""
-    )
+    MAIL_DEFAULT_SENDER = MAIL_USERNAME
 
     MAIL_TIMEOUT = 20
 
@@ -108,7 +134,7 @@ class Config:
     SESSION_COOKIE_SECURE = (
         os.environ.get(
             "SESSION_COOKIE_SECURE",
-            "False"
+            "True" if IS_VERCEL else "False"
         ).lower() == "true"
     )
 

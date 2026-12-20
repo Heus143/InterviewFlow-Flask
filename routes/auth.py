@@ -1,4 +1,5 @@
 
+import os
 import re
 import secrets
 import hashlib
@@ -106,33 +107,23 @@ def get_valid_reset_token(token):
 # USER REGISTRATION
 # =========================================
 
-@auth.route(
-    "/register",
-    methods=["GET", "POST"]
-)
+@auth.route("/register", methods=["GET", "POST"])
 def register():
 
     if current_user.is_authenticated:
-
         return redirect(url_for("home"))
 
     if request.method == "POST":
 
-        name = request.form.get(
-            "name", ""
-        ).strip()
+        name = request.form.get("name", "").strip()
 
         email = request.form.get(
             "email", ""
         ).strip().lower()
 
-        phone = request.form.get(
-            "phone", ""
-        ).strip()
+        phone = request.form.get("phone", "").strip()
 
-        password = request.form.get(
-            "password", ""
-        )
+        password = request.form.get("password", "")
 
         confirm_password = request.form.get(
             "confirm_password", ""
@@ -142,7 +133,6 @@ def register():
             "role", ""
         ).strip().lower()
 
-        # Required fields
         if not all([
             name,
             email,
@@ -158,7 +148,6 @@ def register():
 
             return render_template("auth/register.html")
 
-        # Name validation
         if len(name) > 100:
 
             flash(
@@ -168,7 +157,6 @@ def register():
 
             return render_template("auth/register.html")
 
-        # Email validation
         email_pattern = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 
         if not re.match(email_pattern, email):
@@ -189,7 +177,6 @@ def register():
 
             return render_template("auth/register.html")
 
-        # Phone validation
         if len(phone) > 20:
 
             flash(
@@ -199,7 +186,6 @@ def register():
 
             return render_template("auth/register.html")
 
-        # Role validation
         if role not in ["candidate", "recruiter"]:
 
             flash(
@@ -209,7 +195,6 @@ def register():
 
             return render_template("auth/register.html")
 
-        # Password validation
         if len(password) < 8:
 
             flash(
@@ -237,7 +222,6 @@ def register():
 
             return render_template("auth/register.html")
 
-        # Existing account check
         existing_user = User.query.filter_by(
             email=email
         ).first()
@@ -251,7 +235,6 @@ def register():
 
             return render_template("auth/register.html")
 
-        # Create user
         user = User(
             name=name,
             email=email,
@@ -263,7 +246,6 @@ def register():
         try:
 
             db.session.add(user)
-
             db.session.commit()
 
             flash(
@@ -293,14 +275,10 @@ def register():
 # USER LOGIN
 # =========================================
 
-@auth.route(
-    "/login",
-    methods=["GET", "POST"]
-)
+@auth.route("/login", methods=["GET", "POST"])
 def login():
 
     if current_user.is_authenticated:
-
         return redirect(url_for("home"))
 
     if request.method == "POST":
@@ -309,9 +287,7 @@ def login():
             "email", ""
         ).strip().lower()
 
-        password = request.form.get(
-            "password", ""
-        )
+        password = request.form.get("password", "")
 
         role = request.form.get(
             "role", ""
@@ -339,10 +315,7 @@ def login():
             email=email
         ).first()
 
-        if (
-            user
-            and check_password_hash(user.password, password)
-        ):
+        if user and check_password_hash(user.password, password):
 
             if user.role != role:
 
@@ -353,10 +326,7 @@ def login():
 
                 return render_template("auth/login.html")
 
-            login_user(
-                user,
-                remember=True
-            )
+            login_user(user, remember=True)
 
             flash(
                 f"Welcome back, {user.name}!",
@@ -414,14 +384,10 @@ def logout():
 # FORGOT PASSWORD
 # =========================================
 
-@auth.route(
-    "/forgot-password",
-    methods=["GET", "POST"]
-)
+@auth.route("/forgot-password", methods=["GET", "POST"])
 def forgot_password():
 
     if current_user.is_authenticated:
-
         return redirect(url_for("home"))
 
     if request.method == "POST":
@@ -453,7 +419,6 @@ def forgot_password():
                     ).all()
 
                     for old_token in old_tokens:
-
                         old_token.used_at = datetime.utcnow()
 
                     # Generate secure token
@@ -466,27 +431,30 @@ def forgot_password():
                         token_hash=token_hash,
                         expires_at=(
                             datetime.utcnow()
-                            + timedelta(minutes=30)
+                            + timedelta(
+                                seconds=current_app.config.get(
+                                    "PASSWORD_RESET_TIMEOUT",
+                                    1800
+                                )
+                            )
                         )
                     )
 
                     db.session.add(reset_record)
-
                     db.session.commit()
 
-                    # Generate reset path
+                    # Generate deployment-aware reset URL
                     reset_path = url_for(
                         "auth.reset_password",
-                        token=token,
-                        _external=False
+                        token=token
                     )
 
-                    # IMPORTANT:
-                    # Use laptop IP for both laptop and mobile
-                    # Both devices must be on the same Wi-Fi.
-                    reset_url = (
-                        f"http://192.168.1.26:5000{reset_path}"
-                    )
+                    base_url = os.environ.get(
+                        "APP_BASE_URL",
+                        request.url_root.rstrip("/")
+                    ).rstrip("/")
+
+                    reset_url = f"{base_url}{reset_path}"
 
                     # Get Flask-Mail
                     mail = current_app.extensions.get("mail")
@@ -526,7 +494,7 @@ def forgot_password():
                         "Password reset email failed"
                     )
 
-        # Generic response
+        # Generic response to prevent email enumeration
         flash(
             "If an account exists for that email, "
             "password reset instructions will be sent.",
@@ -548,8 +516,7 @@ def forgot_password():
 )
 def reset_password(token):
 
-    # Do not redirect authenticated users.
-    # Reset link should work even if a session is active.
+    # Reset link works even if user is logged in
 
     reset_record = get_valid_reset_token(token)
 
@@ -578,9 +545,7 @@ def reset_password(token):
 
     if request.method == "POST":
 
-        password = request.form.get(
-            "password", ""
-        )
+        password = request.form.get("password", "")
 
         confirm_password = request.form.get(
             "confirm_password", ""
@@ -632,7 +597,6 @@ def reset_password(token):
                 ).all()
 
                 for other_token in other_tokens:
-
                     other_token.used_at = datetime.utcnow()
 
                 db.session.commit()
